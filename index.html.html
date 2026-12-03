@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedidos · Notas de Entrega · Facturación</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --blue:#007AFF;
+    --blue-hover:#0066D6;
+    --green:#34C759;
+    --green-hover:#28A745;
+    --red:#FF3B30;
+    --red-hover:#E6342A;
+    --orange:#FF9500;
+    --yellow:#FFCC00;
+    --purple:#AF52DE;
+    --text:#1D1D1F;
+    --text-2:#6E6E73;
+    --text-3:#8E8E93;
+    --separator:rgba(0,0,0,0.08);
+    --separator-strong:rgba(0,0,0,0.15);
+    --hover:rgba(0,0,0,0.04);
+    --hover-strong:rgba(0,0,0,0.08);
+    --card:#FFFFFF;
+    --bg-content:#F5F5F7;
+    --radius-win:12px;
+    --radius-card:10px;
+    --radius-btn:6px;
+  }
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-size:13px;
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at top left, rgba(99,102,241,0.25) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(236,72,153,0.20) 0%, transparent 50%),
+      linear-gradient(135deg,#dbeafe 0%,#ede9fe 50%,#fce7f3 100%);
+    background-attachment:fixed;
+  }
+  [hidden]{display:none!important}
+  ::selection{background:rgba(0,122,255,0.25)}
+
+  /* ── Scrollbars estilo macOS ── */
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{
+    background:rgba(0,0,0,0.2);
+    border-radius:8px;
+    border:2px solid transparent;
+    background-clip:padding-box;
+    transition:background 0.15s;
+  }
+  ::-webkit-scrollbar-thumb:hover{
+    background:rgba(0,0,0,0.35);
+    background-clip:padding-box;
+  }
+
+  /* ───────────────────────────────────────
+     APP SHELL: ventana flotante centrada
+     ─────────────────────────────────────── */
+  #appShell{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .window{
+    width:100%;
+    max-width:1400px;
+    height:calc(100vh - 48px);
+    max-height:900px;
+    display:flex;
+    flex-direction:column;
+    background:#fff;
+    border-radius:var(--radius-win);
+    box-shadow:
+      0 30px 80px rgba(0,0,0,0.28),
+      0 0 0 0.5px rgba(0,0,0,0.1),
+      0 4px 16px rgba(0,0,0,0.08);
+    overflow:hidden;
+  }
+
+  /* ─── Titlebar ─── */
+  .titlebar{
+    height:52px;
+    background:linear-gradient(to bottom,#fbfbfb,#f0f0f0);
+    border-bottom:1px solid var(--separator);
+    display:flex;
+    align-items:center;
+    padding:0 16px;
+    gap:14px;
+    flex-shrink:0;
+    position:relative;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .traffic-lights{
+    display:flex;
+    gap:8px;
+    flex-shrink:0;
+    align-items:center;
+  }
+  .tl{
+    width:12px;
+    height:12px;
+    border-radius:50%;
+    cursor:default;
+    position:relative;
+    display:inline-block;
+    border:0.5px solid rgba(0,0,0,0.12);
+    transition:filter 0.12s;
+    padding:0;
+    font:inherit;
+    background:none;
+  }
+  .tl-close{background:#FF5F57;border-color:#E0443E;cursor:pointer}
+  .tl-min{background:#FEBC2E;border-color:#D89E24}
+  .tl-max{background:#28C840;border-color:#16A423}
+  .traffic-lights:hover .tl-close::after,
+  .traffic-lights:hover .tl-min::after,
+  .traffic-lights:hover .tl-max::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:9px;
+    font-weight:700;
+    color:rgba(0,0,0,0.55);
+    line-height:1;
+  }
+  .traffic-lights:hover .tl-close::after{content:'×'}
+  .traffic-lights:hover .tl-min::after{content:'−'}
+  .traffic-lights:hover .tl-max::after{content:'+'}
+  .tl:hover{filter:brightness(0.92)}
+
+  .app-title{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    font-weight:600;
+    font-size:14px;
+    color:var(--text);
+    letter-spacing:-0.1px;
+    white-space:nowrap;
+    max-width:50%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    pointer-events:none;
+  }
+  .header-right{
+    margin-left:auto;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .tasa-header{
+    background:rgba(255,149,0,0.13);
+    color:#C93400;
+    padding:4px 10px;
+    border-radius:6px;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    border:0.5px solid rgba(255,149,0,0.3);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+    transition:background 0.15s;
+  }
+  .tasa-header:hover{background:rgba(255,149,0,0.22)}
+  #userInfo{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    color:var(--text-2);
+    white-space:nowrap;
+  }
+  #userInfo b{color:var(--text);font-weight:600}
+  #userInfo .muted{color:var(--text-3)}
+  #userInfo .btn.sm.ghost{padding:4px 8px;font-size:12px}
+
+  /* ─── Window body: sidebar + content ─── */
+  .window-body{
+    flex:1;
+    display:flex;
+    min-height:0;
+    overflow:hidden;
+  }
+
+  /* ─── Sidebar ─── */
+  .sidebar{
+    width:220px;
+    flex-shrink:0;
+    background:linear-gradient(to right,#f5f5f7,#f0f0f2);
+    border-right:1px solid var(--separator);
+    padding:10px 8px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+  }
+  .nav-list{
+    display:flex;
+    flex-direction:column;
+    gap:1px;
+  }
+  .nav-list button{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:7px 12px;
+    border-radius:7px;
+    border:none;
+    background:transparent;
+    text-align:left;
+    font-size:13px;
+    font-weight:500;
+    font-family:inherit;
+    color:var(--text);
+    cursor:pointer;
+    transition:background 0.12s, color 0.12s;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .nav-list button:hover{background:var(--hover)}
+  .nav-list button.act{
+    background:var(--blue);
+    color:#fff;
+    font-weight:600;
+    box-shadow:0 1px 2px rgba(0,122,255,0.25);
+  }
+
+  /* ─── Content ─── */
+  .content{
+    flex:1;
+    overflow-y:auto;
+    padding:20px 24px 28px;
+    background:var(--bg-content);
+    min-height:0;
+  }
+
+  /* ───────────────────────────────────────
+     COMPONENTES
+     ─────────────────────────────────────── */
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-card);
+    border:0.5px solid var(--separator);
+    box-shadow:0 1px 2px rgba(0,0,0,0.03);
+    padding:16px 18px;
+    margin-bottom:14px;
+  }
+  .card h2{
+    margin:0 0 12px;
+    font-size:14px;
+    font-weight:600;
+    color:var(--text);
+    letter-spacing:-0.1px;
+  }
+
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label{
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    font-size:12px;
+    font-weight:500;
+    color:var(--text-2);
+  }
+  label.grow{flex:1;min-width:160px}
+
+  input,select,textarea{
+    padding:6px 10px;
+    border:0.5px solid var(--separator-strong);
+    border-radius:var(--radius-btn);
+    font-size:13px;
+    font-family:inherit;
+    background:#fff;
+    color:var(--text);
+    width:100%;
+    transition:border-color 0.12s, box-shadow 0.12s;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  input:hover,select:hover,textarea:hover{border-color:rgba(0,0,0,0.25)}
+  input:focus,select:focus,textarea:focus{
+    outline:none;
+    border-color:var(--blue);
+    box-shadow:0 0 0 3px rgba(0,122,255,0.18);
+  }
+  select{
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='%236E6E73' stroke-width='1.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;
+    background-position:right 9px center;
+    padding-right:26px;
+  }
+
+  /* Buscador estilo Spotlight */
+  input.search{
+    background-color:rgba(0,0,0,0.05);
+    border-color:transparent;
+    padding-left:28px;
+    border-radius:7px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.2' stroke-linecap='round'><circle cx='11' cy='11' r='8'/><path d='m21 21-4.35-4.35'/></svg>");
+    background-repeat:no-repeat;
+    background-position:8px center;
+    max-width:280px;
+    transition:all 0.15s;
+  }
+  input.search:hover{background-color:rgba(0,0,0,0.08)}
+  input.search:focus{
+    background-color:#fff;
+    border-color:var(--blue);
+    box-shadow:0 0 0 3px rgba(0,122,255,0.18);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23007AFF' stroke-width='2.2' stroke-linecap='round'><circle cx='11' cy='11' r='8'/><path d='m21 21-4.35-4.35'/></svg>");
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    padding:6px 14px;
+    border:0.5px solid var(--separator-strong);
+    background:#fff;
+    color:var(--text);
+    border-radius:var(--radius-btn);
+    cursor:pointer;
+    font-size:13px;
+    font-weight:500;
+    font-family:inherit;
+    white-space:nowrap;
+    transition:background 0.12s, border-color 0.12s, box-shadow 0.12s;
+    box-shadow:0 1px 1px rgba(0,0,0,0.03);
+  }
+  .btn:hover{background:#f5f5f7}
+  .btn:active{background:#ebebed}
+  .btn.primary{
+    background:var(--blue);
+    border-color:var(--blue);
+    color:#fff;
+    font-weight:600;
+    box-shadow:0 1px 3px rgba(0,122,255,0.3);
+  }
+  .btn.primary:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+  .btn.primary:active{background:#0055B8}
+  .btn.green{
+    background:var(--green);
+    border-color:var(--green);
+    color:#fff;
+    font-weight:600;
+    box-shadow:0 1px 3px rgba(52,199,89,0.3);
+  }
+  .btn.green:hover{background:var(--green-hover);border-color:var(--green-hover)}
+  .btn.danger{
+    background:#fff;
+    color:var(--red);
+    border-color:rgba(255,59,48,0.3);
+  }
+  .btn.danger:hover{background:rgba(255,59,48,0.08);border-color:var(--red)}
+  .btn.sm{padding:4px 10px;font-size:12px;border-radius:5px}
+  .btn.ghost{
+    background:transparent;
+    border-color:transparent;
+    color:var(--blue);
+    box-shadow:none;
+    font-weight:500;
+  }
+  .btn.ghost:hover{background:rgba(0,122,255,0.08)}
+  .btn.ghost:active{background:rgba(0,122,255,0.15)}
+
+  /* ─── Tablas ─── */
+  .tbl-wrap{
+    overflow-x:auto;
+    border-radius:8px;
+    border:0.5px solid var(--separator);
+    background:#fff;
+  }
+  table.tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+  table.tbl th{
+    text-align:left;
+    padding:9px 12px;
+    background:#fafafa;
+    color:var(--text-2);
+    font-size:11px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    border-bottom:1px solid var(--separator);
+    position:sticky;
+    top:0;
+  }
+  table.tbl td{
+    padding:10px 12px;
+    border-bottom:1px solid #f0f0f0;
+    vertical-align:middle;
+  }
+  table.tbl tbody tr:last-child td{border-bottom:none}
+  table.tbl tbody tr{transition:background 0.1s}
+  table.tbl tbody tr:hover td{background:#fafafa}
+  table.tbl input{padding:5px 8px;font-size:12px}
+
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .muted{color:var(--text-3)}
+  .center{text-align:center}
+
+  /* ─── Badges estilo iOS/macOS ─── */
+  .badge{
+    display:inline-block;
+    padding:2px 9px;
+    border-radius:10px;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.01em;
+    line-height:1.5;
+  }
+  .b-Pendiente{background:#FFF4E6;color:#C93400}
+  .b-Enviado,.b-Entregado{background:#E5F1FF;color:#0066D6}
+  .b-Facturado,.b-Pagada,.b-OK{background:#E3F9E5;color:#1F7A2C}
+  .b-Cancelado{background:#FFEBE9;color:#C4271C}
+  .b-Wait{background:#FFF4E6;color:#C93400}
+
+  /* ─── Totales ─── */
+  .totales{
+    margin-top:14px;
+    margin-left:auto;
+    max-width:520px;
+    background:#fafafa;
+    border:0.5px solid var(--separator);
+    border-radius:10px;
+    padding:12px 16px;
+  }
+  .totales .tr{
+    display:grid;
+    grid-template-columns:1fr 110px 140px;
+    gap:10px;
+    padding:4px 0;
+    font-size:13px;
+    color:var(--text-2);
+    align-items:center;
+  }
+  .totales .tr .r{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+  .totales .tr .bs{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-3);font-size:12px}
+  .totales .tr.total{
+    border-top:1px solid var(--separator-strong);
+    margin-top:6px;
+    padding-top:8px;
+    font-size:15px;
+    font-weight:700;
+    color:var(--text);
+  }
+  .totales .tr.total .r{font-size:16px;color:var(--blue)}
+  .totales .tr.total .bs{font-size:13px;color:var(--text);font-weight:700}
+
+  /* ─── KPIs ─── */
+  .kpis{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .kpi{
+    background:#fff;
+    border:0.5px solid var(--separator);
+    border-radius:var(--radius-card);
+    padding:16px 18px;
+    box-shadow:0 1px 2px rgba(0,0,0,0.03);
+  }
+  .kpi .lbl{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--text-3);
+    font-weight:600;
+  }
+  .kpi .val{
+    font-size:26px;
+    font-weight:700;
+    margin-top:6px;
+    letter-spacing:-0.5px;
+    font-variant-numeric:tabular-nums;
+    color:var(--text);
+  }
+  .kpi .conv{
+    font-size:11px;
+    color:var(--text-2);
+    margin-top:4px;
+    font-variant-numeric:tabular-nums;
+    font-weight:500;
+  }
+
+  /* ─── Modales tipo diálogo macOS ─── */
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.35);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 20px;
+    z-index:100;
+    animation:fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes dialogPop{
+    from{transform:scale(0.96);opacity:0}
+    to{transform:scale(1);opacity:1}
+  }
+  .modal{
+    background:#fff;
+    border-radius:12px;
+    width:100%;
+    max-width:1000px;
+    max-height:calc(100vh - 80px);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:
+      0 30px 80px rgba(0,0,0,0.35),
+      0 0 0 0.5px rgba(0,0,0,0.1);
+    animation:dialogPop 0.2s ease;
+  }
+  .modal-head{
+    display:flex;
+    align-items:center;
+    padding:12px 16px;
+    background:linear-gradient(to bottom,#fafafa,#f0f0f0);
+    border-bottom:1px solid var(--separator);
+    position:relative;
+    flex-shrink:0;
+  }
+  .modal-head .traffic-lights{gap:6px}
+  .modal-head .tl{width:11px;height:11px}
+  .modal-head h3{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    margin:0;
+    font-size:13px;
+    font-weight:600;
+    color:var(--text);
+    letter-spacing:-0.1px;
+    max-width:60%;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    pointer-events:none;
+  }
+  .modal-body{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding:20px 22px;
+  }
+  .modal-foot{
+    flex-shrink:0;
+    padding:12px 20px;
+    border-top:1px solid var(--separator);
+    background:#fafafa;
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+  }
+
+  /* ─── Toast estilo macOS ─── */
+  #toast{
+    position:fixed;
+    bottom:32px;
+    right:32px;
+    background:rgba(28,28,30,0.94);
+    backdrop-filter:blur(20px) saturate(180%);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    color:#fff;
+    padding:12px 18px;
+    border-radius:12px;
+    font-size:13px;
+    font-weight:500;
+    letter-spacing:-0.1px;
+    box-shadow:
+      0 10px 30px rgba(0,0,0,0.3),
+      0 0 0 0.5px rgba(255,255,255,0.1);
+    opacity:0;
+    transform:translateX(30px);
+    transition:all 0.3s cubic-bezier(0.32,0.72,0,1);
+    z-index:200;
+    pointer-events:none;
+    max-width:360px;
+  }
+  #toast.on{opacity:1;transform:translateX(0)}
+
+  /* ─── Misc ─── */
+  .empty{
+    padding:40px 20px;
+    text-align:center;
+    color:var(--text-3);
+    font-size:13px;
+  }
+  .warn-note{
+    background:#FFF4E6;
+    border:0.5px solid rgba(255,149,0,0.3);
+    color:#C93400;
+    padding:11px 14px;
+    border-radius:8px;
+    font-size:12px;
+    margin-bottom:12px;
+    font-weight:500;
+  }
+  .tasa-note{
+    background:rgba(0,122,255,0.08);
+    border:0.5px solid rgba(0,122,255,0.2);
+    color:#0066D6;
+    padding:9px 12px;
+    border-radius:8px;
+    font-size:12px;
+    margin-top:8px;
+    font-weight:500;
+  }
+  .tasa-note a{color:var(--blue);font-weight:600;text-decoration:none}
+  .tasa-note a:hover{text-decoration:underline}
+
+  /* ───────────────────────────────────────
+     LOGIN estilo Big Sur
+     ─────────────────────────────────────── */
+  .login-wrap{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    position:relative;
+  }
+  .login-box{
+    background:rgba(255,255,255,0.82);
+    backdrop-filter:blur(30px) saturate(180%);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    border:0.5px solid rgba(255,255,255,0.6);
+    border-radius:20px;
+    padding:36px 32px 28px;
+    width:100%;
+    max-width:400px;
+    box-shadow:
+      0 30px 80px rgba(0,0,0,0.3),
+      0 0 0 0.5px rgba(0,0,0,0.05);
+  }
+  .login-avatar{
+    width:84px;
+    height:84px;
+    margin:0 auto 16px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#007AFF,#5856D6);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:42px;
+    box-shadow:
+      0 8px 24px rgba(0,122,255,0.35),
+      0 0 0 4px rgba(255,255,255,0.5);
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .login-box h1{
+    font-size:22px;
+    margin:0 0 4px;
+    text-align:center;
+    font-weight:700;
+    color:var(--text);
+    letter-spacing:-0.4px;
+  }
+  .login-box .sub{
+    text-align:center;
+    color:var(--text-2);
+    margin:0 0 24px;
+    font-size:13px;
+  }
+  .login-box label{
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    margin-bottom:14px;
+  }
+  .login-box button.entrar{
+    width:100%;
+    padding:10px;
+    background:var(--blue);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:600;
+    font-family:inherit;
+    cursor:pointer;
+    margin-top:8px;
+    transition:background 0.15s;
+    box-shadow:0 1px 3px rgba(0,122,255,0.3);
+  }
+  .login-box button.entrar:hover{background:var(--blue-hover)}
+  .login-box button.entrar:active{background:#0055B8}
+  .login-error{
+    color:var(--red);
+    margin:12px 0 0;
+    font-weight:600;
+    min-height:18px;
+    font-size:12px;
+    text-align:center;
+  }
+  .login-hint{
+    margin-top:20px;
+    padding:12px;
+    background:rgba(0,0,0,0.04);
+    border-radius:10px;
+    font-size:12px;
+    color:var(--text-2);
+    text-align:center;
+    line-height:1.7;
+  }
+  .login-hint b{color:var(--text)}
+  .login-hint small{color:var(--text-3)}
+
+  /* ───────────────────────────────────────
+     RESPONSIVE
+     ─────────────────────────────────────── */
+  @media(max-width:900px){
+    #appShell{padding:0}
+    .window{
+      height:100vh;
+      max-height:none;
+      border-radius:0;
+      box-shadow:none;
+    }
+    .titlebar{border-radius:0}
+    .sidebar{
+      width:100%;
+      flex-direction:row;
+      padding:6px;
+      overflow-x:auto;
+      border-right:none;
+      border-bottom:1px solid var(--separator);
+      background:linear-gradient(to bottom,#fafafa,#f0f0f2);
+    }
+    .nav-list{
+      flex-direction:row;
+      gap:3px;
+    }
+    .nav-list button{
+      white-space:nowrap;
+      padding:6px 10px;
+      font-size:12px;
+    }
+    .window-body{flex-direction:column}
+    .app-title{
+      position:static;
+      transform:none;
+      text-align:left;
+      max-width:40%;
+    }
+    .content{padding:14px}
+    .modal{padding:0;max-height:calc(100vh - 20px)}
+    .modal-overlay{padding:10px}
+    .login-box{padding:28px 22px 22px}
+    .login-avatar{width:70px;height:70px;font-size:34px}
+    .totales{max-width:100%}
+    #toast{bottom:16px;right:16px;left:16px;max-width:none;text-align:center}
+  }
+  @media(max-width:600px){
+    .header-right .tasa-header{padding:3px 8px;font-size:11px}
+    #userInfo .btn.sm.ghost{display:none}
+    .kpi .val{font-size:22px}
+    .modal-foot{flex-wrap:wrap}
+    .modal-foot .btn{flex:1;min-width:80px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════ LOGIN ═══════ -->
+<div id="pantallaLogin" class="login-wrap">
+  <div class="login-box">
+    <div class="login-avatar">📦</div>
+    <h1>Pedidos &amp; Facturación</h1>
+    <p class="sub">Inicia sesión para continuar</p>
+    <label>Usuario<input id="loginUsuario" autocomplete="username" placeholder="Usuario"></label>
+    <label>Contraseña<input id="loginPass" type="password" autocomplete="current-password" placeholder="Contraseña"></label>
+    <button class="entrar" data-act="login">Iniciar sesión</button>
+    <p class="login-error" id="loginError"></p>
+    <div class="login-hint" id="loginHint" hidden>
+      <b>Primer acceso:</b><br>Usuario <b>admin</b> · Contraseña <b>admin123</b><br>
+      <small>Cámbiala después en “Usuarios”.</small>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ APP SHELL ═══════ -->
+<div id="appShell" hidden>
+  <div class="window">
+    <header class="titlebar">
+      <div class="traffic-lights">
+        <span class="tl tl-close" data-act="logout" title="Cerrar sesión"></span>
+        <span class="tl tl-min" title="Minimizar"></span>
+        <span class="tl tl-max" title="Maximizar"></span>
+      </div>
+      <div class="app-title">📦 Pedidos &amp; Facturación</div>
+      <div class="header-right">
+        <div id="tasaHeader" class="tasa-header" hidden></div>
+        <div id="userInfo"></div>
+      </div>
+    </header>
+    <div class="window-body">
+      <aside class="sidebar">
+        <div id="nav" class="nav-list"></div>
+      </aside>
+      <main id="app" class="content"></main>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ MODAL ═══════ -->
+<div class="modal-overlay" id="modal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="traffic-lights">
+        <button class="tl tl-close" data-act="cerrarModal" title="Cerrar"></button>
+        <span class="tl tl-min"></span>
+        <span class="tl tl-max"></span>
+      </div>
+      <h3 id="modalTitle">Título</h3>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   1. UTILIDADES
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const hoy = () => new Date().toISOString().slice(0, 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fecha = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+const sumarDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+function money(n, mon) {
+  const num = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  return mon === 'VES' ? 'Bs ' + num : '$ ' + num;
+}
+
+function getTasaVES() {
+  return parseFloat(db.config.tasaVES) || 1;
+}
+function getTasaVESDoc(doc) {
+  if (!doc) return getTasaVES();
+  if (typeof doc.tasaVES === 'number') return doc.tasaVES;
+  return getTasaVES();
+}
+function aBs(usd, tasa) {
+  return r2((usd || 0) * (tasa || getTasaVES()));
+}
+
+/* =========================================================
+   2. BASE DE DATOS
+   ========================================================= */
+const LS = 'pedifact_v1';
+
+let db = {
+  config: {
+    empresa: { nombre: '', nif: '', direccion: '', cp: '', ciudad: '', telefono: '', email: '' },
+    ivaDefecto: 21,
+    serieFactura: 'F', siguienteFactura: 1,
+    seriePedido: 'P', siguientePedido: 1,
+    serieNotaEntrega: 'ND', siguienteNota: 1,
+    diasVencimiento: 30,
+    tasaVES: 36.50,
+    historialTasas: [],
+    stockDescontado: false
+  },
+  usuarios: [], productos: [], clientes: [],
+  pedidos: [], notasEntrega: [], facturas: []
+};
+
+let sesion = null;
+
+function guardar() {
+  try { localStorage.setItem(LS, JSON.stringify(db)); }
+  catch (e) { alert('No se pudo guardar. Revisa el espacio del navegador.'); }
+}
+function cargar() {
+  try {
+    const raw = localStorage.getItem(LS);
+    if (raw) {
+      const d = JSON.parse(raw);
+      db = Object.assign(db, d);
+      db.config = Object.assign({
+        empresa: {}, ivaDefecto: 21,
+        serieFactura: 'F', siguienteFactura: 1,
+        seriePedido: 'P', siguientePedido: 1,
+        serieNotaEntrega: 'ND', siguienteNota: 1,
+        diasVencimiento: 30, tasaVES: 36.50, historialTasas: [], stockDescontado: false
+      }, d.config || {});
+      db.config.empresa = Object.assign({ nombre: '', nif: '', direccion: '', cp: '', ciudad: '', telefono: '', email: '' }, d.config?.empresa || {});
+    }
+  } catch (e) { console.warn('Error al cargar', e); }
+
+  if (!Array.isArray(db.usuarios)) db.usuarios = [];
+  if (!Array.isArray(db.notasEntrega)) db.notasEntrega = [];
+
+  if (typeof db.config.tasaVES !== 'number' || !db.config.tasaVES) {
+    const oldT = db.config.tasas || {};
+    if (oldT.USD && oldT.VES) db.config.tasaVES = r2(oldT.VES / oldT.USD);
+    else if (oldT.VES) db.config.tasaVES = oldT.VES;
+    else db.config.tasaVES = 36.50;
+  }
+  delete db.config.tasas;
+  delete db.config.monedaDefecto;
+
+  if (!Array.isArray(db.config.historialTasas)) db.config.historialTasas = [];
+  db.config.historialTasas = db.config.historialTasas.map(h => {
+    if (typeof h.VES === 'number' && !h.USD) return { id: h.id || uid(), fecha: h.fecha, VES: h.VES };
+    const usd = h.USD || 1, ves = h.VES || 1;
+    return { id: h.id || uid(), fecha: h.fecha, VES: r2(ves / usd) };
+  });
+
+  ['pedidos', 'notasEntrega', 'facturas'].forEach(col => {
+    (db[col] || []).forEach(migrarDoc);
+  });
+
+  if (!db.config.stockDescontado) {
+    ['pedidos', 'notasEntrega'].forEach(col => {
+      (db[col] || []).forEach(doc => {
+        if (doc.estado !== 'Cancelado') ajustarStock(doc.lineas, -1);
+      });
+    });
+    db.config.stockDescontado = true;
+    guardar();
+  }
+
+  if (!db.usuarios.length) {
+    db.usuarios.push({ id: uid(), usuario: 'admin', password: 'admin123', rol: 'admin', nombre: 'Administrador', vendedor: '' });
+    guardar();
+  }
+}
+
+function migrarDoc(doc) {
+  if (typeof doc.tasaVES === 'number') {
+    delete doc.moneda; delete doc.tasasSnapshot;
+    return;
+  }
+  const snap = doc.tasasSnapshot || { USD: 1, VES: 1 };
+  const usdRate = snap.USD || 1;
+  const vesRate = snap.VES || 1;
+  const nuevoTasaVES = r2(vesRate / usdRate) || 1;
+  if (doc.moneda === 'EUR') {
+    doc.lineas.forEach(l => { l.precio = r2(l.precio * usdRate); });
+  } else if (doc.moneda === 'VES') {
+    doc.lineas.forEach(l => { l.precio = r2(l.precio / nuevoTasaVES); });
+  }
+  doc.tasaVES = nuevoTasaVES;
+  delete doc.moneda;
+  delete doc.tasasSnapshot;
+}
+
+function cargarSesion() {
+  try { const raw = sessionStorage.getItem('pedifact_sesion'); if (raw) sesion = JSON.parse(raw); } catch (e) {}
+}
+function guardarSesion() {
+  try {
+    if (sesion) sessionStorage.setItem('pedifact_sesion', JSON.stringify(sesion));
+    else sessionStorage.removeItem('pedifact_sesion');
+  } catch (e) {}
+}
+
+/* =========================================================
+   3. CÁLCULOS
+   ========================================================= */
+function calcLinea(l) {
+  const base = r2((+l.precio || 0) * (+l.cantidad || 0) * (1 - (+l.descuento || 0) / 100));
+  const ivaImp = r2(base * (+l.iva || 0) / 100);
+  return { base, ivaImp, total: r2(base + ivaImp) };
+}
+
+function calcTotales(lineas, tasa) {
+  tasa = tasa || getTasaVES();
+  let base = 0, ivaImp = 0; const desglose = {};
+  (lineas || []).forEach(l => {
+    const c = calcLinea(l);
+    base += c.base; ivaImp += c.ivaImp;
+    desglose[l.iva] = r2((desglose[l.iva] || 0) + c.ivaImp);
+  });
+  const total = r2(base + ivaImp);
+  return {
+    base: r2(base), ivaImp: r2(ivaImp), total,
+    baseBs: aBs(base, tasa), ivaImpBs: aBs(ivaImp, tasa), totalBs: aBs(total, tasa),
+    desglose,
+    desgloseBs: Object.fromEntries(Object.entries(desglose).map(([k, v]) => [k, aBs(v, tasa)]))
+  };
+}
+
+function htmlTotales(t) {
+  const desg = Object.entries(t.desglose).sort((a, b) => a[0] - b[0])
+    .map(([iva, imp]) => `<div class="tr">
+      <span>IVA ${iva}%</span>
+      <span class="r">${money(imp, 'USD')}</span>
+      <span class="bs">${money(t.desgloseBs[iva], 'VES')}</span>
+    </div>`).join('');
+  return `<div class="totales">
+    <div class="tr"><span>Base imponible</span><span class="r">${money(t.base, 'USD')}</span><span class="bs">${money(t.baseBs, 'VES')}</span></div>
+    ${desg}
+    <div class="tr total"><span>TOTAL</span><span class="r">${money(t.total, 'USD')}</span><span class="bs">${money(t.totalBs, 'VES')}</span></div>
+  </div>`;
+}
+
+const getCliente = id => db.clientes.find(c => c.id === id) || { nombre: '(cliente eliminado)', nif: '', direccion: '' };
+const nextNumPedido = () => (db.config.seriePedido || 'P') + '-' + String(db.config.siguientePedido).padStart(4, '0');
+const nextNumNota = () => (db.config.serieNotaEntrega || 'ND') + '-' + String(db.config.siguienteNota || 1).padStart(4, '0');
+const nextNumFactura = () => db.config.serieFactura + '-' + String(db.config.siguienteFactura).padStart(4, '0');
+const getFacturaDePedido = pedidoId => db.facturas.find(f => f.pedidoId === pedidoId);
+const getFacturaDeNota = notaId => db.facturas.find(f => f.notaId === notaId);
+
+const vendedoresExistentes = () => {
+  const deUsuarios = db.usuarios.filter(u => u.rol === 'vendedor').map(u => u.vendedor || u.nombre);
+  const dePedidos = db.pedidos.map(p => p.vendedor).filter(Boolean);
+  const deNotas = db.notasEntrega.map(n => n.vendedor).filter(Boolean);
+  return [...new Set([...deUsuarios, ...dePedidos, ...deNotas])].sort((a, b) => a.localeCompare(b));
+};
+const nombreVendedorSesion = () => sesion ? (sesion.vendedor || sesion.nombre || '') : '';
+
+function totalDocsUSD(docs, filtro) {
+  return (docs || []).filter(filtro || (() => true))
+    .reduce((s, d) => s + calcTotales(d.lineas).total, 0);
+}
+
+function ajustarStock(lineas, signo) {
+  (lineas || []).forEach(l => {
+    if (!l.productoId) return;
+    const p = db.productos.find(x => x.id === l.productoId);
+    if (!p) return;
+    const cant = parseFloat(l.cantidad);
+    if (!cant || isNaN(cant)) return;
+    const actual = parseFloat(p.stock);
+    p.stock = r2((isNaN(actual) ? 0 : actual) + signo * cant);
+  });
+}
+
+/* =========================================================
+   4. LOGIN
+   ========================================================= */
+function mostrarLogin() {
+  $('#pantallaLogin').hidden = false;
+  $('#appShell').hidden = true;
+  $('#loginError').textContent = '';
+  $('#loginPass').value = '';
+  const def = db.usuarios.find(u => u.usuario === 'admin' && u.password === 'admin123');
+  $('#loginHint').hidden = !def;
+  setTimeout(() => $('#loginUsuario')?.focus(), 80);
+}
+function mostrarApp() {
+  $('#pantallaLogin').hidden = true;
+  $('#appShell').hidden = false;
+  cerrarModal();
+  tabActiva = sesion.rol === 'vendedor' ? 'misPedidos' : 'inicio';
+  pintarNav(); pintarUserInfo(); pintarTasaHeader(); render();
+}
+function intentarLogin() {
+  const usuario = ($('#loginUsuario').value || '').trim();
+  const pass = $('#loginPass').value || '';
+  if (!usuario || !pass) { $('#loginError').textContent = 'Introduce usuario y contraseña'; return; }
+  const u = db.usuarios.find(x => x.usuario.toLowerCase() === usuario.toLowerCase() && x.password === pass);
+  if (!u) { $('#loginError').textContent = 'Usuario o contraseña incorrectos'; $('#loginPass').value = ''; $('#loginPass').focus(); return; }
+  sesion = { userId: u.id, usuario: u.usuario, rol: u.rol, nombre: u.nombre, vendedor: u.rol === 'vendedor' ? (u.vendedor || u.nombre) : '' };
+  guardarSesion(); $('#loginPass').value = ''; mostrarApp();
+}
+function cerrarSesion() { sesion = null; guardarSesion(); cerrarModal(); mostrarLogin(); }
+
+function pintarUserInfo() {
+  const el = $('#userInfo'); if (!el) return;
+  if (!sesion) { el.innerHTML = ''; return; }
+  el.innerHTML = `<span>👤 <b>${esc(sesion.nombre || sesion.usuario)}</b> <span class="muted">(${sesion.rol === 'admin' ? 'Admin' : 'Vendedor'})</span></span>
+    <button class="btn sm ghost" data-act="logout">Cerrar sesión</button>`;
+}
+
+function pintarTasaHeader() {
+  const el = $('#tasaHeader'); if (!el) return;
+  const tasa = getTasaVES();
+  el.hidden = false;
+  el.innerHTML = `💱 1 $ = <b>Bs ${tasa.toFixed(2)}</b>`;
+  el.onclick = () => {
+    if (sesion && sesion.rol === 'admin') irA('ajustes');
+    else toast('Solo el administrador puede cambiar la tasa');
+  };
+}
+
+/* =========================================================
+   5. NAVEGACIÓN
+   ========================================================= */
+const TABS_ADMIN = [
+  { id: 'inicio', label: '🏠 Inicio' },
+  { id: 'pedidos', label: '🧾 Pedidos' },
+  { id: 'notasEntrega', label: '📝 Notas de entrega' },
+  { id: 'catalogo', label: '📚 Catálogo' },
+  { id: 'clientes', label: '👥 Clientes' },
+  { id: 'facturas', label: '💶 Facturas' },
+  { id: 'usuarios', label: '👤 Usuarios' },
+  { id: 'ajustes', label: '⚙️ Ajustes' }
+];
+const TABS_VEND = [
+  { id: 'misPedidos', label: '📋 Mis pedidos' },
+  { id: 'misNotas', label: '📝 Mis notas' }
+];
+
+let tabActiva = 'inicio';
+const filtros = { pedidos: '', notasEntrega: '', catalogo: '', clientes: '', facturas: '' };
+
+function pintarNav() {
+  if (!sesion) { $('#nav').innerHTML = ''; return; }
+  const tabs = sesion.rol === 'vendedor' ? TABS_VEND : TABS_ADMIN;
+  $('#nav').innerHTML = tabs.map(t =>
+    `<button data-act="tab" data-id="${t.id}" class="${t.id === tabActiva ? 'act' : ''}">${t.label}</button>`).join('');
+}
+function irA(tab) { tabActiva = tab; pintarNav(); render(); }
+
+/* =========================================================
+   6. RENDER
+   ========================================================= */
+function render() {
+  if (!sesion) return;
+  const app = $('#app');
+  const permitidas = sesion.rol === 'admin' ? TABS_ADMIN.map(t => t.id) : TABS_VEND.map(t => t.id);
+  if (!permitidas.includes(tabActiva)) tabActiva = permitidas[0];
+
+  if (tabActiva === 'inicio') app.innerHTML = vistaInicio();
+  if (tabActiva === 'pedidos') app.innerHTML = vistaPedidos();
+  if (tabActiva === 'notasEntrega') app.innerHTML = vistaNotasEntrega();
+  if (tabActiva === 'catalogo') app.innerHTML = vistaCatalogo();
+  if (tabActiva === 'clientes') app.innerHTML = vistaClientes();
+  if (tabActiva === 'facturas') app.innerHTML = vistaFacturas();
+  if (tabActiva === 'usuarios') app.innerHTML = vistaUsuarios();
+  if (tabActiva === 'ajustes') app.innerHTML = vistaAjustes();
+  if (tabActiva === 'misPedidos') app.innerHTML = vistaMisPedidos();
+  if (tabActiva === 'misNotas') app.innerHTML = vistaMisNotas();
+}
+
+/* ---------- INICIO ---------- */
+function vistaInicio() {
+  const tasa = getTasaVES();
+  const pedidosPend = db.pedidos.filter(p => p.estado === 'Pendiente' || p.estado === 'Enviado').length;
+  const notasPend = db.notasEntrega.filter(n => n.estado === 'Pendiente' || n.estado === 'Entregado').length;
+  const porCobrarUSD = totalDocsUSD(db.facturas, f => f.estado === 'Pendiente');
+  const mes = hoy().slice(0, 7);
+  const ventasMesUSD = totalDocsUSD(db.facturas, f => (f.fecha || '').slice(0, 7) === mes);
+  const porCobrarBs = aBs(porCobrarUSD, tasa);
+  const ventasMesBs = aBs(ventasMesUSD, tasa);
+
+  const ultPed = [...db.pedidos].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 4);
+  const ultNot = [...db.notasEntrega].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 4);
+
+  const filaTot = (usd) => {
+    const t = calcTotales(usd.lineas, getTasaVESDoc(usd));
+    return `<b>${money(t.total, 'USD')}</b><br><small class="muted">${money(t.totalBs, 'VES')}</small>`;
+  };
+
+  return `
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Pedidos abiertos</div><div class="val">${pedidosPend}</div></div>
+    <div class="kpi"><div class="lbl">Notas abiertas</div><div class="val">${notasPend}</div></div>
+    <div class="kpi"><div class="lbl">Pendiente de cobro</div><div class="val">${money(porCobrarUSD, 'USD')}</div><div class="conv">≈ ${money(porCobrarBs, 'VES')}</div></div>
+    <div class="kpi"><div class="lbl">Facturado este mes</div><div class="val">${money(ventasMesUSD, 'USD')}</div><div class="conv">≈ ${money(ventasMesBs, 'VES')}</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Acciones rápidas</h2>
+    <div class="row">
+      <button class="btn primary" data-act="nuevoPedido">+ Nuevo pedido</button>
+      <button class="btn primary" data-act="nuevaNota">+ Nueva nota de entrega</button>
+      <button class="btn" data-act="nuevoProducto">+ Nuevo producto</button>
+      <button class="btn" data-act="nuevoCliente">+ Nuevo cliente</button>
+      <button class="btn ghost" data-act="tab" data-id="ajustes">💱 Tasa del día</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Últimos pedidos</h2>
+    ${ultPed.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th class="num">Total</th><th>Estado</th><th>Facturación</th></tr></thead>
+      <tbody>${ultPed.map(p => {
+        const f = getFacturaDePedido(p.id);
+        return `<tr style="cursor:pointer" data-act="abrirPedido" data-id="${p.id}">
+          <td><b>${esc(p.numero)}</b></td><td>${fecha(p.fecha)}</td>
+          <td>${esc(getCliente(p.clienteId).nombre)}</td>
+          <td>${esc(p.vendedor || '—')}</td>
+          <td class="num">${filaTot(p)}</td>
+          <td><span class="badge b-${p.estado}">${p.estado}</span></td>
+          <td>${f ? `<span class="badge b-OK">✓ ${esc(f.numero)}</span>` : `<span class="badge b-Wait">⏳</span>`}</td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="empty">Todavía no hay pedidos.</div>`}
+  </div>
+
+  <div class="card">
+    <h2>Últimas notas de entrega</h2>
+    ${ultNot.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th class="num">Total</th><th>Estado</th><th>Facturación</th></tr></thead>
+      <tbody>${ultNot.map(n => {
+        const f = getFacturaDeNota(n.id);
+        return `<tr style="cursor:pointer" data-act="abrirNota" data-id="${n.id}">
+          <td><b>${esc(n.numero)}</b></td><td>${fecha(n.fecha)}</td>
+          <td>${esc(getCliente(n.clienteId).nombre)}</td>
+          <td>${esc(n.vendedor || '—')}</td>
+          <td class="num">${filaTot(n)}</td>
+          <td><span class="badge b-${n.estado}">${n.estado}</span></td>
+          <td>${f ? `<span class="badge b-OK">✓ ${esc(f.numero)}</span>` : `<span class="badge b-Wait">⏳</span>`}</td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="empty">Todavía no hay notas.</div>`}
+  </div>`;
+}
+
+/* ---------- PEDIDOS ---------- */
+function vistaPedidos() {
+  const f = filtros.pedidos.toLowerCase();
+  const lista = [...db.pedidos]
+    .filter(p => !f || (p.numero + ' ' + getCliente(p.clienteId).nombre + ' ' + (p.vendedor || '')).toLowerCase().includes(f))
+    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Pedidos (${lista.length})</h2>
+      <div class="row">
+        <input class="search" id="buscarPedidos" placeholder="Buscar..." value="${esc(filtros.pedidos)}">
+        <button class="btn primary" data-act="nuevoPedido">+ Nuevo pedido</button>
+      </div>
+    </div>
+    ${lista.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th class="num">Total</th><th>Estado</th><th>Facturación</th><th style="width:230px">Acciones</th></tr></thead>
+      <tbody>${lista.map(p => {
+        const t = calcTotales(p.lineas, getTasaVESDoc(p));
+        const fac = getFacturaDePedido(p.id);
+        return `<tr>
+          <td><b>${esc(p.numero)}</b></td>
+          <td>${fecha(p.fecha)}</td>
+          <td>${esc(getCliente(p.clienteId).nombre)}</td>
+          <td>${esc(p.vendedor || '—')}</td>
+          <td class="num"><b>${money(t.total, 'USD')}</b><br><small class="muted">${money(t.totalBs, 'VES')}</small></td>
+          <td><span class="badge b-${p.estado}">${p.estado}</span></td>
+          <td>${fac ? `<span class="badge b-OK">✓ ${esc(fac.numero)}</span>` : `<span class="badge b-Wait">⏳</span>`}</td>
+          <td>
+            <button class="btn sm" data-act="abrirPedido" data-id="${p.id}">Abrir</button>
+            ${!fac ? `<button class="btn sm green" data-act="facturar" data-id="${p.id}">Facturar</button>` : ''}
+            <button class="btn sm danger" data-act="borrarPedido" data-id="${p.id}">✕</button>
+          </td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="empty">No hay pedidos${f ? ' que coincidan' : ''}.</div>`}
+  </div>`;
+}
+
+/* ---------- NOTAS ---------- */
+function vistaNotasEntrega() {
+  const f = filtros.notasEntrega.toLowerCase();
+  const lista = [...db.notasEntrega]
+    .filter(n => !f || (n.numero + ' ' + getCliente(n.clienteId).nombre + ' ' + (n.vendedor || '')).toLowerCase().includes(f))
+    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Notas de entrega (${lista.length})</h2>
+      <div class="row">
+        <input class="search" id="buscarNotasEntrega" placeholder="Buscar..." value="${esc(filtros.notasEntrega)}">
+        <button class="btn primary" data-act="nuevaNota">+ Nueva nota de entrega</button>
+      </div>
+    </div>
+    ${lista.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th class="num">Total</th><th>Estado</th><th>Facturación</th><th style="width:230px">Acciones</th></tr></thead>
+      <tbody>${lista.map(n => {
+        const t = calcTotales(n.lineas, getTasaVESDoc(n));
+        const fac = getFacturaDeNota(n.id);
+        return `<tr>
+          <td><b>${esc(n.numero)}</b></td>
+          <td>${fecha(n.fecha)}</td>
+          <td>${esc(getCliente(n.clienteId).nombre)}</td>
+          <td>${esc(n.vendedor || '—')}</td>
+          <td class="num"><b>${money(t.total, 'USD')}</b><br><small class="muted">${money(t.totalBs, 'VES')}</small></td>
+          <td><span class="badge b-${n.estado}">${n.estado}</span></td>
+          <td>${fac ? `<span class="badge b-OK">✓ ${esc(fac.numero)}</span>` : `<span class="badge b-Wait">⏳</span>`}</td>
+          <td>
+            <button class="btn sm" data-act="abrirNota" data-id="${n.id}">Abrir</button>
+            ${!fac ? `<button class="btn sm green" data-act="facturarNota" data-id="${n.id}">Facturar</button>` : ''}
+            <button class="btn sm danger" data-act="borrarNota" data-id="${n.id}">✕</button>
+          </td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="empty">No hay notas${f ? ' que coincidan' : ''}.</div>`}
+  </div>`;
+}
+
+/* ---------- MIS PEDIDOS / MIS NOTAS ---------- */
+function vistaMisPedidos() {
+  const nombreVend = nombreVendedorSesion();
+  const lista = db.pedidos.filter(p => (p.vendedor || '') === nombreVend)
+    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  const facturados = lista.filter(p => getFacturaDePedido(p.id)).length;
+  const pendientes = lista.length - facturados;
+  return `
+  ${!db.clientes.length ? `<div class="warn-note">⚠️ No hay clientes. Pide al administrador que cree al menos uno.</div>` : ''}
+  ${!db.productos.length ? `<div class="warn-note">⚠️ El catálogo está vacío. Pide al administrador que lo cargue.</div>` : ''}
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Mis pedidos</div><div class="val">${lista.length}</div></div>
+    <div class="kpi"><div class="lbl">Facturados</div><div class="val" style="color:#28A745">${facturados}</div></div>
+    <div class="kpi"><div class="lbl">Pendientes</div><div class="val" style="color:#FF9500">${pendientes}</div></div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">📋 Mis pedidos</h2>
+      <button class="btn primary" data-act="nuevoPedido">+ Subir nuevo pedido</button>
+    </div>
+    ${lista.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th class="num">Total</th><th>Estado</th><th>Facturación</th><th style="width:150px">Acciones</th></tr></thead>
+      <tbody>${lista.map(p => {
+        const fac = getFacturaDePedido(p.id);
+        const t = calcTotales(p.lineas, getTasaVESDoc(p));
+        return `<tr>
+          <td><b>${esc(p.numero)}</b></td>
+          <td>${fecha(p.fecha)}</td>
+          <td>${esc(getCliente(p.clienteId).nombre)}</td>
+          <td class="num"><b>${money(t.total, 'USD')}</b><br><small class="muted">${money(t.totalBs, 'VES')}</small></td>
+          <td><span class="badge b-${p.estado}">${p.estado}</span></td>
+          <td>${fac
+            ? `<span class="badge b-OK">✓ Facturado · ${esc(fac.numero)}</span><br><small class="muted">${fecha(fac.fecha)}</small>`
+            : `<span class="badge b-Wait">⏳ Pendiente</span>`}</td>
+          <td>
+            ${!fac
+              ? `<button class="btn sm" data-act="abrirPedido" data-id="${p.id}">Editar</button>
+                 <button class="btn sm danger" data-act="borrarPedido" data-id="${p.id}">✕</button>`
+              : `<button class="btn sm" data-act="verPedido" data-id="${p.id}">Ver</button>`}
+          </td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="empty">Aún no has subido ningún pedido.</div>`}
+  </div>`;
+}
+
+function vistaMisNotas() {
+  const nombreVend = nombreVendedorSesion();
+  const lista = db.notasEntrega.filter(n => (n.vendedor || '') === nombreVend)
+    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  const facturadas = lista.filter(n => getFacturaDeNota(n.id)).length;
+  const pendientes = lista.length - facturadas;
+  return `
+  ${!db.clientes.length ? `<div class="warn-note">⚠️ No hay clientes.</div>` : ''}
+  ${!db.productos.length ? `<div class="warn-note">⚠️ El catálogo está vacío.</div>` : ''}
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Mis notas</div><div class="val">${lista.length}</div></div>
+    <div class="kpi"><div class="lbl">Facturadas</div><div class="val" style="color:#28A745">${facturadas}</div></div>
+    <div class="kpi"><div class="lbl">Pendientes</div><div class="val" style="color:#FF9500">${pendientes}</div></div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">📝 Mis notas de entrega</h2>
+      <button class="btn primary" data-act="nuevaNota">+ Subir nueva nota</button>
+    </div>
+    ${lista.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th class="num">Total</th><th>Estado</th><th>Facturación</th><th style="width:150px">Acciones</th></tr></thead>
+      <tbody>${lista.map(n => {
+        const fac = getFacturaDeNota(n.id);
+        const t = calcTotales(n.lineas, getTasaVESDoc(n));
+        return `<tr>
+          <td><b>${esc(n.numero)}</b></td>
+          <td>${fecha(n.fecha)}</td>
+          <td>${esc(getCliente(n.clienteId).nombre)}</td>
+          <td class="num"><b>${money(t.total, 'USD')}</b><br><small class="muted">${money(t.totalBs, 'VES')}</small></td>
+          <td><span class="badge b-${n.estado}">${n.estado}</span></td>
+          <td>${fac
+            ? `<span class="badge b-OK">✓ Facturada · ${esc(fac.numero)}</span><br><small class="muted">${fecha(fac.fecha)}</small>`
+            : `<span class="badge b-Wait">⏳ Pendiente</span>`}</td>
+          <td>
+            ${!fac
+              ? `<button class="btn sm" data-act="abrirNota" data-id="${n.id}">Editar</button>
+                 <button class="btn sm danger" data-act="borrarNota" data-id="${n.id}">✕</button>`
+              : `<button class="btn sm" data-act="verNota" data-id="${n.id}">Ver</button>`}
+          </td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="empty">Aún no has subido ninguna nota.</div>`}
+  </div>`;
+}
+
+/* ---------- CATÁLOGO ---------- */
+function vistaCatalogo() {
+  const f = filtros.catalogo.toLowerCase();
+  const lista = db.productos.filter(p => !f || (p.nombre + ' ' + (p.sku || '') + ' ' + (p.categoria || '')).toLowerCase().includes(f));
+  const tasa = getTasaVES();
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Catálogo (${lista.length})</h2>
+      <div class="row">
+        <input class="search" id="buscarCatalogo" placeholder="Buscar producto..." value="${esc(filtros.catalogo)}">
+        <button class="btn" data-act="importarCatalogo">Importar varios</button>
+        <button class="btn primary" data-act="nuevoProducto">+ Nuevo producto</button>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:0;font-size:12px">Precios en dólares (USD). Conversión a bolívares con la tasa actual: <b>1$ = Bs ${tasa.toFixed(2)}</b>.</p>
+    ${lista.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Producto</th><th>SKU</th><th>Categoría</th><th class="num">Precio USD</th><th class="num">≈ Precio Bs</th><th class="num">IVA</th><th class="num">Stock</th><th style="width:130px">Acciones</th></tr></thead>
+      <tbody>${lista.map(p => `<tr>
+        <td><b>${esc(p.nombre)}</b></td>
+        <td class="muted">${esc(p.sku || '—')}</td>
+        <td class="muted">${esc(p.categoria || '—')}</td>
+        <td class="num">${money(p.precio, 'USD')}</td>
+        <td class="num muted">${money(aBs(p.precio, tasa), 'VES')}</td>
+        <td class="num">${p.iva}%</td>
+        <td class="num">${p.stock ?? '—'}</td>
+        <td>
+          <button class="btn sm" data-act="editarProducto" data-id="${p.id}">Editar</button>
+          <button class="btn sm danger" data-act="borrarProducto" data-id="${p.id}">✕</button>
+        </td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">Catálogo vacío. Pulsa “+ Nuevo producto”.</div>`}
+  </div>`;
+}
+
+/* ---------- CLIENTES ---------- */
+function vistaClientes() {
+  const f = filtros.clientes.toLowerCase();
+  const lista = db.clientes.filter(c => !f || (c.nombre + ' ' + (c.nif || '') + ' ' + (c.ciudad || '')).toLowerCase().includes(f));
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Clientes (${lista.length})</h2>
+      <div class="row">
+        <input class="search" id="buscarClientes" placeholder="Buscar cliente..." value="${esc(filtros.clientes)}">
+        <button class="btn primary" data-act="nuevoCliente">+ Nuevo cliente</button>
+      </div>
+    </div>
+    ${lista.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nombre</th><th>NIF/CIF</th><th>Ciudad</th><th>Teléfono</th><th>Email</th><th style="width:130px">Acciones</th></tr></thead>
+      <tbody>${lista.map(c => `<tr>
+        <td><b>${esc(c.nombre)}</b></td>
+        <td class="muted">${esc(c.nif || '—')}</td>
+        <td class="muted">${esc(c.ciudad || '—')}</td>
+        <td class="muted">${esc(c.telefono || '—')}</td>
+        <td class="muted">${esc(c.email || '—')}</td>
+        <td>
+          <button class="btn sm" data-act="editarCliente" data-id="${c.id}">Editar</button>
+          <button class="btn sm danger" data-act="borrarCliente" data-id="${c.id}">✕</button>
+        </td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">No hay clientes todavía.</div>`}
+  </div>`;
+}
+
+/* ---------- FACTURAS ---------- */
+function vistaFacturas() {
+  const f = filtros.facturas.toLowerCase();
+  const lista = [...db.facturas]
+    .filter(x => !f || (x.numero + ' ' + (x.cliente?.nombre || '') + ' ' + (x.vendedor || '')).toLowerCase().includes(f))
+    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Facturas (${lista.length})</h2>
+      <input class="search" id="buscarFacturas" placeholder="Buscar..." value="${esc(filtros.facturas)}">
+    </div>
+    ${lista.length ? `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th>Origen</th><th class="num">Total</th><th>Estado</th><th style="width:250px">Acciones</th></tr></thead>
+      <tbody>${lista.map(x => {
+        const t = calcTotales(x.lineas, getTasaVESDoc(x));
+        const origen = x.pedidoId ? `Pedido ${db.pedidos.find(p => p.id === x.pedidoId)?.numero || '?'}` :
+          x.notaId ? `Nota ${db.notasEntrega.find(n => n.id === x.notaId)?.numero || '?'}` : '—';
+        return `<tr>
+          <td><b>${esc(x.numero)}</b></td>
+          <td>${fecha(x.fecha)}</td>
+          <td>${esc(x.cliente?.nombre || getCliente(x.clienteId).nombre)}</td>
+          <td>${esc(x.vendedor || '—')}</td>
+          <td class="muted">${esc(origen)}</td>
+          <td class="num"><b>${money(t.total, 'USD')}</b><br><small class="muted">${money(t.totalBs, 'VES')}</small></td>
+          <td><span class="badge b-${x.estado}">${x.estado}</span></td>
+          <td>
+            <button class="btn sm" data-act="verFactura" data-id="${x.id}">Ver</button>
+            <button class="btn sm" data-act="imprimirFactura" data-id="${x.id}">🖨</button>
+            ${x.estado === 'Pendiente' ? `<button class="btn sm green" data-act="cobrarFactura" data-id="${x.id}">Cobrada</button>` : ''}
+            <button class="btn sm danger" data-act="borrarFactura" data-id="${x.id}">✕</button>
+          </td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="empty">Aún no hay facturas.</div>`}
+  </div>`;
+}
+
+/* ---------- USUARIOS ---------- */
+function vistaUsuarios() {
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Usuarios (${db.usuarios.length})</h2>
+      <button class="btn primary" data-act="nuevoUsuario">+ Nuevo usuario</button>
+    </div>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Vendedor</th><th style="width:130px">Acciones</th></tr></thead>
+      <tbody>${db.usuarios.map(u => `<tr>
+        <td><b>${esc(u.usuario)}</b></td>
+        <td>${esc(u.nombre)}</td>
+        <td><span class="badge ${u.rol === 'admin' ? 'b-Facturado' : 'b-Enviado'}">${u.rol === 'admin' ? 'Administrador' : 'Vendedor'}</span></td>
+        <td class="muted">${esc(u.vendedor || '—')}</td>
+        <td>
+          <button class="btn sm" data-act="editarUsuario" data-id="${u.id}">Editar</button>
+          ${u.id !== sesion.userId ? `<button class="btn sm danger" data-act="borrarUsuario" data-id="${u.id}">✕</button>` : ''}
+        </td></tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+
+/* ---------- AJUSTES ---------- */
+function vistaAjustes() {
+  const e = db.config.empresa;
+  const tasa = getTasaVES();
+  const hist = (db.config.historialTasas || []).slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+
+  return `
+  <div class="card">
+    <h2>💱 Tasa del dólar y bolívar</h2>
+    <p class="muted" style="margin-top:0">Todos los precios del sistema están en <b>dólares (USD)</b>. Introduce cuántos <b>bolívares (Bs)</b> vale 1 dólar y pulsa el botón para guardar la tasa del día.</p>
+    <div class="row">
+      <label style="width:220px">1 USD = ? Bs (VES)
+        <input type="number" step="0.01" min="0.01" id="cf_tasa_ves" value="${tasa.toFixed(2)}">
+      </label>
+      <button class="btn primary" data-act="guardarTasas">💾 Guardar tasa del día</button>
+    </div>
+
+    <div style="margin-top:20px">
+      <h3 style="font-size:12px;margin:0 0 8px;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px">Historial de tasas</h3>
+      ${hist.length ? `<div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Fecha</th><th class="num">1 USD = Bs</th><th style="width:60px"></th></tr></thead>
+        <tbody>${hist.map(h => `<tr>
+          <td>${fecha(h.fecha)}${h.fecha === hoy() ? ' <span class="badge b-Facturado">hoy</span>' : ''}</td>
+          <td class="num">Bs ${(h.VES || 0).toFixed(2)}</td>
+          <td><button class="btn sm danger" data-act="borrarTasa" data-id="${h.id}">✕</button></td>
+        </tr>`).join('')}</tbody>
+      </table></div>` : `<p class="muted">Aún no hay tasas en el historial.</p>`}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Datos de mi empresa</h2>
+    <div class="row">
+      <label class="grow">Nombre / Razón social<input id="cf_nombre" value="${esc(e.nombre)}"></label>
+      <label class="grow">NIF / CIF<input id="cf_nif" value="${esc(e.nif)}"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow">Dirección<input id="cf_direccion" value="${esc(e.direccion)}"></label>
+      <label style="width:110px">C.P.<input id="cf_cp" value="${esc(e.cp)}"></label>
+      <label class="grow">Ciudad<input id="cf_ciudad" value="${esc(e.ciudad)}"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow">Teléfono<input id="cf_telefono" value="${esc(e.telefono)}"></label>
+      <label class="grow">Email<input id="cf_email" value="${esc(e.email)}"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Numeración</h2>
+    <div class="row">
+      <label>Serie pedido<input id="cf_serie_ped" value="${esc(db.config.seriePedido || 'P')}" style="width:100px"></label>
+      <label>Siguiente nº<input type="number" min="1" id="cf_siguiente_ped" value="${db.config.siguientePedido}" style="width:120px"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Serie nota<input id="cf_serie_nota" value="${esc(db.config.serieNotaEntrega || 'ND')}" style="width:100px"></label>
+      <label>Siguiente nº<input type="number" min="1" id="cf_siguiente_nota" value="${db.config.siguienteNota || 1}" style="width:120px"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Serie factura<input id="cf_serie" value="${esc(db.config.serieFactura)}" style="width:100px"></label>
+      <label>Siguiente nº<input type="number" min="1" id="cf_siguiente" value="${db.config.siguienteFactura}" style="width:120px"></label>
+      <label>IVA por defecto (%)<input type="number" step="0.01" id="cf_iva" value="${db.config.ivaDefecto}" style="width:110px"></label>
+      <label>Días de vencimiento<input type="number" min="0" id="cf_dias" value="${db.config.diasVencimiento}" style="width:130px"></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" data-act="guardarConfig">Guardar ajustes</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Copia de seguridad</h2>
+    <div class="row">
+      <button class="btn" data-act="exportar">⬇ Exportar copia (.json)</button>
+      <button class="btn" data-act="importar">⬆ Importar copia</button>
+      <input type="file" id="fileImport" accept="application/json" hidden>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="color:#FF3B30">Zona peligrosa</h2>
+    <button class="btn danger" data-act="borrarTodo">Borrar todos los datos</button>
+  </div>`;
+}
+
+/* =========================================================
+   7. MODAL
+   ========================================================= */
+function abrirModal(titulo, body, foot) {
+  $('#modalTitle').textContent = titulo;
+  $('#modalBody').innerHTML = body;
+  $('#modalFoot').innerHTML = foot || `<button class="btn ghost" data-act="cerrarModal">Cerrar</button>`;
+  $('#modal').hidden = false;
+}
+function cerrarModal() { $('#modal').hidden = true; tmpPedido = null; tmpTipo = 'pedido'; }
+
+/* =========================================================
+   8. PRODUCTOS
+   ========================================================= */
+function formProducto(id) {
+  const p = db.productos.find(x => x.id === id) || { nombre: '', sku: '', categoria: '', precio: 0, iva: db.config.ivaDefecto, stock: 0, descripcion: '' };
+  const tasa = getTasaVES();
+  abrirModal(id ? 'Editar producto' : 'Nuevo producto', `
+    <div class="row">
+      <label class="grow">Nombre *<input id="p_nombre" value="${esc(p.nombre)}"></label>
+      <label style="width:140px">SKU<input id="p_sku" value="${esc(p.sku || '')}"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow">Categoría<input id="p_categoria" value="${esc(p.categoria || '')}"></label>
+      <label style="width:130px">Precio USD ($) *<input type="number" step="0.01" min="0" id="p_precio" value="${p.precio}"></label>
+      <label style="width:110px">IVA (%)<input type="number" step="0.01" min="0" id="p_iva" value="${p.iva}"></label>
+      <label style="width:110px">Stock<input type="number" step="1" id="p_stock" value="${p.stock ?? 0}"></label>
+    </div>
+    <div class="tasa-note">💱 Equivale a <b id="p_precio_bs">${money(aBs(p.precio, tasa), 'VES')}</b> a la tasa actual (1$ = Bs ${tasa.toFixed(2)})</div>
+    <label style="margin-top:10px;display:block">Descripción<textarea id="p_desc" rows="2">${esc(p.descripcion || '')}</textarea></label>
+  `, `<button class="btn ghost" data-act="cerrarModal">Cancelar</button>
+      <button class="btn primary" data-act="guardarProducto" data-id="${id || ''}">Guardar</button>`);
+  const prev = document.getElementById('p_precio');
+  if (prev) prev.addEventListener('input', () => {
+    const v = parseFloat(prev.value) || 0;
+    const el = document.getElementById('p_precio_bs');
+    if (el) el.textContent = money(aBs(v, getTasaVES()), 'VES');
+  });
+}
+function guardarProducto(id) {
+  const nombre = $('#p_nombre').value.trim();
+  if (!nombre) { alert('El nombre es obligatorio'); return; }
+  const datos = {
+    nombre, sku: $('#p_sku').value.trim(), categoria: $('#p_categoria').value.trim(),
+    precio: r2(parseFloat($('#p_precio').value) || 0),
+    iva: parseFloat($('#p_iva').value) || 0,
+    stock: parseInt($('#p_stock').value) || 0,
+    descripcion: $('#p_desc').value.trim()
+  };
+  if (id) Object.assign(db.productos.find(x => x.id === id), datos);
+  else db.productos.push(Object.assign({ id: uid() }, datos));
+  guardar(); cerrarModal(); render(); toast('Producto guardado');
+}
+function borrarProducto(id) {
+  if (!confirm('¿Eliminar este producto del catálogo?')) return;
+  db.productos = db.productos.filter(x => x.id !== id);
+  guardar(); render(); toast('Producto eliminado');
+}
+function modalImportarCatalogo() {
+  abrirModal('Importar productos en bloque', `
+    <p class="muted" style="margin-top:0">Una línea por producto (separado por <b>;</b>). Precios en <b>USD</b>:</p>
+    <pre style="background:#f5f5f7;padding:10px;border-radius:8px;font-size:12px;overflow:auto;border:0.5px solid rgba(0,0,0,0.08)">Nombre;Precio;IVA;Stock;Categoría;SKU
+Camiseta blanca M;12.50;21;40;Textil;CAM-BL-M</pre>
+    <textarea id="imp_cat" rows="8" placeholder="Nombre;Precio;IVA;Stock;Categoría;SKU"></textarea>
+  `, `<button class="btn ghost" data-act="cerrarModal">Cancelar</button>
+      <button class="btn primary" data-act="doImportarCatalogo">Importar</button>`);
+}
+function doImportarCatalogo() {
+  const txt = $('#imp_cat').value.trim(); if (!txt) return;
+  let n = 0;
+  txt.split('\n').forEach(linea => {
+    if (!linea.trim()) return;
+    const c = linea.split(/[;\t]/).map(s => s.trim());
+    if (!c[0] || /^nombre$/i.test(c[0])) return;
+    db.productos.push({
+      id: uid(), nombre: c[0],
+      precio: r2(parseFloat((c[1] || '0').replace(',', '.')) || 0),
+      iva: parseFloat((c[2] || db.config.ivaDefecto).toString().replace(',', '.')) || 0,
+      stock: parseInt(c[3]) || 0, categoria: c[4] || '', sku: c[5] || '', descripcion: ''
+    });
+    n++;
+  });
+  guardar(); cerrarModal(); render(); toast(n + ' productos importados');
+}
+
+/* =========================================================
+   9. CLIENTES
+   ========================================================= */
+function formCliente(id) {
+  const c = db.clientes.find(x => x.id === id) || { nombre: '', nif: '', direccion: '', cp: '', ciudad: '', telefono: '', email: '' };
+  abrirModal(id ? 'Editar cliente' : 'Nuevo cliente', `
+    <div class="row">
+      <label class="grow">Nombre / Razón social *<input id="c_nombre" value="${esc(c.nombre)}"></label>
+      <label style="width:160px">NIF / CIF<input id="c_nif" value="${esc(c.nif || '')}"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow">Dirección<input id="c_direccion" value="${esc(c.direccion || '')}"></label>
+      <label style="width:110px">C.P.<input id="c_cp" value="${esc(c.cp || '')}"></label>
+      <label class="grow">Ciudad<input id="c_ciudad" value="${esc(c.ciudad || '')}"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow">Teléfono<input id="c_telefono" value="${esc(c.telefono || '')}"></label>
+      <label class="grow">Email<input id="c_email" value="${esc(c.email || '')}"></label>
+    </div>
+  `, `<button class="btn ghost" data-act="cerrarModal">Cancelar</button>
+      <button class="btn primary" data-act="guardarCliente" data-id="${id || ''}">Guardar</button>`);
+}
+function guardarCliente(id) {
+  const nombre = $('#c_nombre').value.trim(); if (!nombre) { alert('El nombre es obligatorio'); return; }
+  const datos = {
+    nombre, nif: $('#c_nif').value.trim(), direccion: $('#c_direccion').value.trim(),
+    cp: $('#c_cp').value.trim(), ciudad: $('#c_ciudad').value.trim(),
+    telefono: $('#c_telefono').value.trim(), email: $('#c_email').value.trim()
+  };
+  if (id) Object.assign(db.clientes.find(x => x.id === id), datos);
+  else db.clientes.push(Object.assign({ id: uid() }, datos));
+  guardar(); cerrarModal(); render(); toast('Cliente guardado');
+}
+function borrarCliente(id) {
+  if (!confirm('¿Eliminar este cliente?')) return;
+  db.clientes = db.clientes.filter(x => x.id !== id);
+  guardar(); render(); toast('Cliente eliminado');
+}
+
+/* =========================================================
+   10. USUARIOS
+   ========================================================= */
+function formUsuario(id) {
+  const u = db.usuarios.find(x => x.id === id) || { usuario: '', password: '', rol: 'vendedor', nombre: '', vendedor: '' };
+  abrirModal(id ? 'Editar usuario' : 'Nuevo usuario', `
+    <div class="row">
+      <label class="grow">Usuario *<input id="u_usuario" value="${esc(u.usuario)}" autocomplete="off"></label>
+      <label class="grow">Contraseña *<input id="u_password" value="${esc(u.password)}" autocomplete="new-password"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow">Nombre completo<input id="u_nombre" value="${esc(u.nombre)}"></label>
+      <label style="width:160px">Rol
+        <select id="u_rol">
+          <option value="vendedor" ${u.rol === 'vendedor' ? 'selected' : ''}>Vendedor</option>
+          <option value="admin" ${u.rol === 'admin' ? 'selected' : ''}>Administrador</option>
+        </select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow">Nombre de vendedor
+        <input id="u_vendedor" list="vendedoresExistentesList" value="${esc(u.vendedor || '')}">
+      </label>
+      <datalist id="vendedoresExistentesList">${vendedoresExistentes().map(v => `<option value="${esc(v)}">`).join('')}</datalist>
+    </div>
+  `, `<button class="btn ghost" data-act="cerrarModal">Cancelar</button>
+      <button class="btn primary" data-act="guardarUsuario" data-id="${id || ''}">Guardar</button>`);
+}
+function guardarUsuario(id) {
+  const usuario = $('#u_usuario').value.trim();
+  const password = $('#u_password').value;
+  if (!usuario || !password) { alert('Usuario y contraseña son obligatorios'); return; }
+  if (db.usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase() && u.id !== id)) { alert('Ya existe ese usuario'); return; }
+  const nombre = $('#u_nombre').value.trim() || usuario;
+  const rol = $('#u_rol').value;
+  const vendedor = rol === 'vendedor' ? ($('#u_vendedor').value.trim() || nombre) : '';
+  const datos = { usuario, password, nombre, rol, vendedor };
+  if (id) {
+    Object.assign(db.usuarios.find(x => x.id === id), datos);
+    if (id === sesion.userId) {
+      sesion.nombre = nombre; sesion.rol = rol;
+      sesion.vendedor = rol === 'vendedor' ? vendedor : '';
+      guardarSesion(); pintarNav(); pintarUserInfo();
+    }
+  } else db.usuarios.push(Object.assign({ id: uid() }, datos));
+  guardar(); cerrarModal(); render(); toast('Usuario guardado');
+}
+function borrarUsuario(id) {
+  if (id === sesion.userId) { alert('No puedes borrarte a ti mismo.'); return; }
+  const u = db.usuarios.find(x => x.id === id); if (!u) return;
+  if (u.rol === 'admin' && db.usuarios.filter(x => x.rol === 'admin').length === 1) { alert('No puedes borrar el último admin.'); return; }
+  if (!confirm(`¿Eliminar el usuario "${u.usuario}"?`)) return;
+  db.usuarios = db.usuarios.filter(x => x.id !== id);
+  guardar(); render(); toast('Usuario eliminado');
+}
+
+/* =========================================================
+   11. EDITOR (PEDIDO / NOTA)
+   ========================================================= */
+let tmpPedido = null;
+let tmpTipo = 'pedido';
+
+function puedeEditarDoc(doc) {
+  if (!doc) return true;
+  if (sesion.rol === 'admin') return true;
+  if ((doc.vendedor || '') !== nombreVendedorSesion()) return false;
+  const fac = tmpTipo === 'nota' ? getFacturaDeNota(doc.id) : getFacturaDePedido(doc.id);
+  if (fac || doc.estado === 'Facturado') return false;
+  return true;
+}
+
+function abrirPedido(id) {
+  tmpTipo = 'pedido';
+  const existe = id ? db.pedidos.find(p => p.id === id) : null;
+  if (existe && !puedeEditarDoc(existe)) {
+    if (sesion.rol === 'vendedor' && (existe.vendedor || '') === nombreVendedorSesion()) {
+      alert('Este pedido ya está facturado y no se puede editar.'); verPedido(id);
+    } else alert('No tienes permiso para editar este pedido.');
+    return;
+  }
+  if (!existe && sesion.rol === 'vendedor') {
+    if (!db.clientes.length) { alert('No hay clientes. Pide al administrador que cree uno.'); return; }
+    if (!db.productos.length) { alert('El catálogo está vacío.'); return; }
+  }
+  tmpPedido = existe ? JSON.parse(JSON.stringify(existe))
+    : { id: uid(), numero: nextNumPedido(), clienteId: db.clientes[0]?.id || '',
+        vendedor: sesion.rol === 'vendedor' ? nombreVendedorSesion() : '',
+        fecha: hoy(), notas: '', estado: 'Pendiente', lineas: [],
+        tasaVES: getTasaVES() };
+  if (!tmpPedido.tasaVES) tmpPedido.tasaVES = getTasaVES();
+  abrirModal((existe ? 'Pedido ' : 'Nuevo pedido ') + tmpPedido.numero, '', '');
+  pintarEditor();
+}
+
+function abrirNota(id) {
+  tmpTipo = 'nota';
+  const existe = id ? db.notasEntrega.find(n => n.id === id) : null;
+  if (existe && !puedeEditarDoc(existe)) {
+    if (sesion.rol === 'vendedor' && (existe.vendedor || '') === nombreVendedorSesion()) {
+      alert('Esta nota ya está facturada y no se puede editar.'); verNota(id);
+    } else alert('No tienes permiso para editar esta nota.');
+    return;
+  }
+  if (!existe && sesion.rol === 'vendedor') {
+    if (!db.clientes.length) { alert('No hay clientes.'); return; }
+    if (!db.productos.length) { alert('El catálogo está vacío.'); return; }
+  }
+  tmpPedido = existe ? JSON.parse(JSON.stringify(existe))
+    : { id: uid(), numero: nextNumNota(), clienteId: db.clientes[0]?.id || '',
+        vendedor: sesion.rol === 'vendedor' ? nombreVendedorSesion() : '',
+        fecha: hoy(), notas: '', estado: 'Pendiente', lineas: [],
+        tasaVES: getTasaVES() };
+  if (!tmpPedido.tasaVES) tmpPedido.tasaVES = getTasaVES();
+  abrirModal((existe ? 'Nota de entrega ' : 'Nueva nota de entrega ') + tmpPedido.numero, '', '');
+  pintarEditor();
+}
+
+function pintarEditor() {
+  const esNota = tmpTipo === 'nota';
+  const tasa = getTasaVESDoc(tmpPedido);
+
+  const cliOpts = db.clientes.length
+    ? db.clientes.map(c => `<option value="${c.id}" ${c.id === tmpPedido.clienteId ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')
+    : `<option value="">(No hay clientes)</option>`;
+  const prodOpts = db.productos.length
+    ? db.productos.map(p => `<option value="${p.id}">${esc(p.nombre)} — ${money(p.precio, 'USD')} / Bs ${aBs(p.precio, tasa).toFixed(2)} — Stock: ${p.stock ?? 0}</option>`).join('')
+    : `<option value="">(Catálogo vacío)</option>`;
+
+  let vendedorHTML;
+  if (sesion.rol === 'vendedor') {
+    vendedorHTML = `<label class="grow">Vendedor
+      <input value="${esc(nombreVendedorSesion())}" readonly style="background:#f5f5f7;cursor:not-allowed">
+    </label>`;
+  } else {
+    vendedorHTML = `<label class="grow">Vendedor
+        <input id="pedVendedor" list="listaVendedores" value="${esc(tmpPedido.vendedor || '')}">
+      </label>
+      <datalist id="listaVendedores">${vendedoresExistentes().map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+  }
+
+  const estadosVend = esNota ? ['Pendiente', 'Entregado'] : ['Pendiente', 'Enviado'];
+  const estadosAdmin = esNota ? ['Pendiente', 'Entregado', 'Facturado', 'Cancelado'] : ['Pendiente', 'Enviado', 'Facturado', 'Cancelado'];
+  const estadosPermitidos = sesion.rol === 'vendedor' ? [...estadosVend] : [...estadosAdmin];
+  if (!estadosPermitidos.includes(tmpPedido.estado)) estadosPermitidos.push(tmpPedido.estado);
+
+  const filas = tmpPedido.lineas.map((l, i) => {
+    const c = calcLinea(l);
+    return `<tr>
+      <td><input data-line="${i}" data-field="nombre" value="${esc(l.nombre)}"></td>
+      <td><input type="number" step="0.01" min="0" data-line="${i}" data-field="cantidad" value="${l.cantidad}"></td>
+      <td><input type="number" step="0.01" min="0" data-line="${i}" data-field="precio" value="${l.precio}"></td>
+      <td><input type="number" step="0.01" min="0" max="100" data-line="${i}" data-field="descuento" value="${l.descuento || 0}"></td>
+      <td><input type="number" step="0.01" min="0" data-line="${i}" data-field="iva" value="${l.iva}"></td>
+      <td class="num" id="sub-usd-${i}"><b>${money(c.total, 'USD')}</b></td>
+      <td class="num" id="sub-bs-${i}"><span class="muted">${money(aBs(c.total, tasa), 'VES')}</span></td>
+      <td><button class="btn sm danger" data-act="delLinea" data-id="${i}">✕</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" class="center muted" style="padding:20px">Añade productos con el selector de arriba</td></tr>`;
+
+  $('#modalBody').innerHTML = `
+    <div class="row">
+      <label class="grow">Cliente<select id="pedCliente">${cliOpts}</select></label>
+      <label style="width:140px">Fecha<input type="date" id="pedFecha" value="${tmpPedido.fecha}"></label>
+      <label style="width:150px">Estado
+        <select id="pedEstado">${estadosPermitidos.map(e => `<option ${e === tmpPedido.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>
+      </label>
+    </div>
+
+    <div class="row" style="margin-top:10px">${vendedorHTML}</div>
+
+    <div class="tasa-note">
+      💱 Tasa aplicada: <b>1 $ = Bs ${tasa.toFixed(2)}</b>
+      ${tasa.toFixed(2) !== getTasaVES().toFixed(2) ? `· <a href="#" data-act="actualizarTasaDoc">actualizar a la tasa de hoy (Bs ${getTasaVES().toFixed(2)})</a>` : ''}
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <label class="grow">Añadir producto del catálogo
+        <select id="selProd"><option value="">— Elegir —</option>${prodOpts}</select>
+      </label>
+      <button class="btn primary" data-act="addLinea">+ Añadir</button>
+      <button class="btn ghost" data-act="lineaLibre">+ Línea libre</button>
+    </div>
+
+    <div class="tbl-wrap" style="margin-top:14px">
+      <table class="tbl">
+        <thead><tr>
+          <th>Concepto</th>
+          <th style="width:75px">Cant.</th>
+          <th style="width:95px">Precio USD</th>
+          <th style="width:65px">Dto %</th>
+          <th style="width:65px">IVA %</th>
+          <th style="width:105px" class="num">Total USD</th>
+          <th style="width:125px" class="num">Total Bs</th>
+          <th style="width:40px"></th>
+        </tr></thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>
+
+    <div id="totalesEditor">${htmlTotales(calcTotales(tmpPedido.lineas, tasa))}</div>
+
+    <label style="margin-top:14px;display:block">Notas
+      <textarea id="pedNotas" rows="2">${esc(tmpPedido.notas || '')}</textarea>
+    </label>
+  `;
+  $('#modalFoot').innerHTML = `
+    <button class="btn ghost" data-act="cerrarModal">Cancelar</button>
+    <button class="btn" data-act="imprimirDoc">🖨 Imprimir</button>
+    <button class="btn primary" data-act="guardarDoc">💾 Guardar ${esNota ? 'nota' : 'pedido'}</button>`;
+}
+
+function actualizarTotalesEditor() {
+  const tasa = getTasaVESDoc(tmpPedido);
+  tmpPedido.lineas.forEach((l, i) => {
+    const c = calcLinea(l);
+    const su = document.getElementById('sub-usd-' + i);
+    const sb = document.getElementById('sub-bs-' + i);
+    if (su) su.innerHTML = '<b>' + money(c.total, 'USD') + '</b>';
+    if (sb) sb.innerHTML = '<span class="muted">' + money(aBs(c.total, tasa), 'VES') + '</span>';
+  });
+  const cont = document.getElementById('totalesEditor');
+  if (cont) cont.innerHTML = htmlTotales(calcTotales(tmpPedido.lineas, tasa));
+}
+
+function addLinea() {
+  const sel = $('#selProd');
+  const p = db.productos.find(x => x.id === sel.value);
+  if (!p) { toast('Elige un producto'); return; }
+  tmpPedido.lineas.push({ productoId: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1, descuento: 0, iva: p.iva });
+  pintarEditor();
+}
+function lineaLibre() {
+  tmpPedido.lineas.push({ productoId: '', nombre: '', precio: 0, cantidad: 1, descuento: 0, iva: db.config.ivaDefecto });
+  pintarEditor();
+}
+function delLinea(i) { tmpPedido.lineas.splice(+i, 1); pintarEditor(); }
+
+function guardarDoc() {
+  if (!tmpPedido.lineas.length) { alert('El documento no tiene líneas.'); return; }
+  tmpPedido.clienteId = $('#pedCliente').value;
+  if (!tmpPedido.clienteId) { alert('Selecciona un cliente.'); return; }
+  tmpPedido.fecha = $('#pedFecha').value || hoy();
+  tmpPedido.estado = $('#pedEstado').value;
+  tmpPedido.notas = $('#pedNotas').value;
+
+  if (sesion.rol === 'vendedor') {
+    tmpPedido.vendedor = nombreVendedorSesion();
+    if (tmpPedido.estado === 'Facturado' || tmpPedido.estado === 'Cancelado') tmpPedido.estado = 'Pendiente';
+  } else {
+    tmpPedido.vendedor = ($('#pedVendedor')?.value || '').trim();
+  }
+
+  if (!tmpPedido.tasaVES) tmpPedido.tasaVES = getTasaVES();
+
+  const esNota = tmpTipo === 'nota';
+  const coleccion = esNota ? db.notasEntrega : db.pedidos;
+  const claveSig = esNota ? 'siguienteNota' : 'siguientePedido';
+
+  const idx = coleccion.findIndex(x => x.id === tmpPedido.id);
+  const nuevoCancelado = tmpPedido.estado === 'Cancelado';
+  const anteriorCancelado = idx >= 0 && coleccion[idx].estado === 'Cancelado';
+
+  if (idx >= 0 && !anteriorCancelado) {
+    ajustarStock(coleccion[idx].lineas, +1);
+  }
+  if (!nuevoCancelado) {
+    ajustarStock(tmpPedido.lineas, -1);
+  }
+
+  if (idx >= 0) {
+    coleccion[idx] = JSON.parse(JSON.stringify(tmpPedido));
+  } else {
+    coleccion.push(JSON.parse(JSON.stringify(tmpPedido)));
+    db.config[claveSig] = (db.config[claveSig] || 1) + 1;
+  }
+
+  guardar(); cerrarModal(); render();
+  toast(esNota ? 'Nota guardada' : 'Pedido guardado');
+}
+function borrarPedido(id) {
+  const p = db.pedidos.find(x => x.id === id); if (!p) return;
+  if (sesion.rol === 'vendedor') {
+    if ((p.vendedor || '') !== nombreVendedorSesion()) { alert('Sin permiso.'); return; }
+    if (getFacturaDePedido(id) || p.estado === 'Facturado') { alert('No puedes borrar un pedido facturado.'); return; }
+  }
+  if (!confirm('¿Eliminar este pedido?')) return;
+  if (p.estado !== 'Cancelado') ajustarStock(p.lineas, +1);
+  db.pedidos = db.pedidos.filter(x => x.id !== id);
+  guardar(); render(); toast('Pedido eliminado');
+}
+function borrarNota(id) {
+  const n = db.notasEntrega.find(x => x.id === id); if (!n) return;
+  if (sesion.rol === 'vendedor') {
+    if ((n.vendedor || '') !== nombreVendedorSesion()) { alert('Sin permiso.'); return; }
+    if (getFacturaDeNota(id) || n.estado === 'Facturado') { alert('No puedes borrar una nota facturada.'); return; }
+  }
+  if (!confirm('¿Eliminar esta nota de entrega?')) return;
+  if (n.estado !== 'Cancelado') ajustarStock(n.lineas, +1);
+  db.notasEntrega = db.notasEntrega.filter(x => x.id !== id);
+  guardar(); render(); toast('Nota eliminada');
+}
+
+/* ---------- VER ---------- */
+function verPedido(id) {
+  const p = db.pedidos.find(x => x.id === id); if (!p) return;
+  if (sesion.rol === 'vendedor' && (p.vendedor || '') !== nombreVendedorSesion()) { alert('Sin permiso.'); return; }
+  verDoc(p, 'pedido');
+}
+function verNota(id) {
+  const n = db.notasEntrega.find(x => x.id === id); if (!n) return;
+  if (sesion.rol === 'vendedor' && (n.vendedor || '') !== nombreVendedorSesion()) { alert('Sin permiso.'); return; }
+  verDoc(n, 'nota');
+}
+function verDoc(doc, tipo) {
+  const tasa = getTasaVESDoc(doc);
+  const t = calcTotales(doc.lineas, tasa);
+  const fac = tipo === 'nota' ? getFacturaDeNota(doc.id) : getFacturaDePedido(doc.id);
+  const c = getCliente(doc.clienteId);
+  const titulo = tipo === 'nota' ? 'Nota de entrega ' : 'Pedido ';
+
+  abrirModal(titulo + doc.numero, `
+    <div class="row" style="justify-content:space-between">
+      <div><b>${titulo}${esc(doc.numero)}</b><br><span class="muted">${fecha(doc.fecha)}</span></div>
+      <div style="text-align:right">
+        <span class="badge b-${doc.estado}">${doc.estado}</span><br>
+        ${fac ? `<span class="badge b-OK">Facturado · ${esc(fac.numero)}</span>` : `<span class="badge b-Wait">Pendiente</span>`}
+      </div>
+    </div>
+    <div class="tasa-note">💱 Tasa aplicada: <b>1 $ = Bs ${tasa.toFixed(2)}</b></div>
+    <hr style="border:none;border-top:1px solid #e5e5ea;margin:14px 0">
+    <div><b>Cliente:</b> ${esc(c.nombre)}<br>
+      <span class="muted">${esc(c.nif || '')} ${c.direccion ? '· ' + esc(c.direccion) : ''}</span></div>
+    ${doc.vendedor ? `<p class="muted" style="margin-top:8px"><b>Vendedor:</b> ${esc(doc.vendedor)}</p>` : ''}
+    <div class="tbl-wrap" style="margin-top:14px">
+      <table class="tbl">
+        <thead><tr><th>Concepto</th><th class="num">Cant.</th><th class="num">Precio USD</th><th class="num">Total USD</th><th class="num">Total Bs</th></tr></thead>
+        <tbody>${doc.lineas.map(l => {
+          const cc = calcLinea(l);
+          return `<tr>
+            <td>${esc(l.nombre)}</td>
+            <td class="num">${l.cantidad}</td>
+            <td class="num">${money(l.precio, 'USD')}</td>
+            <td class="num">${money(cc.total, 'USD')}</td>
+            <td class="num muted">${money(aBs(cc.total, tasa), 'VES')}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>
+    ${htmlTotales(t)}
+    ${doc.notas ? `<p class="muted" style="margin-top:14px"><b>Notas:</b> ${esc(doc.notas)}</p>` : ''}
+  `, `<button class="btn ghost" data-act="cerrarModal">Cerrar</button>`);
+}
+
+/* =========================================================
+   12. FACTURACIÓN
+   ========================================================= */
+function facturar(pedidoId) {
+  if (sesion.rol !== 'admin') return;
+  const p = db.pedidos.find(x => x.id === pedidoId); if (!p) return;
+  if (db.facturas.some(f => f.pedidoId === pedidoId)) { alert('Ya está facturado.'); return; }
+  if (!p.lineas.length) { alert('El pedido no tiene líneas.'); return; }
+  const cli = getCliente(p.clienteId);
+  const f = {
+    id: uid(), numero: nextNumFactura(), pedidoId: p.id,
+    clienteId: p.clienteId, cliente: JSON.parse(JSON.stringify(cli)),
+    vendedor: p.vendedor || '', fecha: hoy(),
+    vencimiento: sumarDias(hoy(), db.config.diasVencimiento || 30),
+    lineas: JSON.parse(JSON.stringify(p.lineas)), notas: p.notas || '', estado: 'Pendiente',
+    tasaVES: p.tasaVES || getTasaVES()
+  };
+  db.facturas.push(f); db.config.siguienteFactura++;
+  p.estado = 'Facturado'; p.fechaFacturado = hoy(); p.facturaId = f.id;
+  guardar(); render(); toast('Factura ' + f.numero + ' creada');
+  verFactura(f.id);
+}
+function facturarNota(notaId) {
+  if (sesion.rol !== 'admin') return;
+  const n = db.notasEntrega.find(x => x.id === notaId); if (!n) return;
+  if (db.facturas.some(f => f.notaId === notaId)) { alert('Ya está facturada.'); return; }
+  if (!n.lineas.length) { alert('La nota no tiene líneas.'); return; }
+  const cli = getCliente(n.clienteId);
+  const f = {
+    id: uid(), numero: nextNumFactura(), notaId: n.id,
+    clienteId: n.clienteId, cliente: JSON.parse(JSON.stringify(cli)),
+    vendedor: n.vendedor || '', fecha: hoy(),
+    vencimiento: sumarDias(hoy(), db.config.diasVencimiento || 30),
+    lineas: JSON.parse(JSON.stringify(n.lineas)), notas: n.notas || '', estado: 'Pendiente',
+    tasaVES: n.tasaVES || getTasaVES()
+  };
+  db.facturas.push(f); db.config.siguienteFactura++;
+  n.estado = 'Facturado'; n.fechaFacturado = hoy(); n.facturaId = f.id;
+  guardar(); render(); toast('Factura ' + f.numero + ' creada');
+  verFactura(f.id);
+}
+
+function verFactura(id) {
+  if (sesion.rol !== 'admin') return;
+  const f = db.facturas.find(x => x.id === id); if (!f) return;
+  const tasa = getTasaVESDoc(f);
+  const t = calcTotales(f.lineas, tasa);
+  const c = f.cliente || getCliente(f.clienteId);
+  const origen = f.pedidoId ? `Pedido ${db.pedidos.find(p => p.id === f.pedidoId)?.numero || '?'}` :
+    f.notaId ? `Nota de entrega ${db.notasEntrega.find(n => n.id === f.notaId)?.numero || '?'}` : '';
+
+  abrirModal('Factura ' + f.numero, `
+    <div class="row" style="justify-content:space-between">
+      <div><b>${esc(db.config.empresa.nombre || 'Mi empresa')}</b><br><span class="muted">${esc(db.config.empresa.nif || '')}</span></div>
+      <div style="text-align:right">
+        <span class="badge b-${f.estado}">${f.estado}</span><br>
+        <span class="muted">Fecha: ${fecha(f.fecha)}</span><br>
+        <span class="muted">Vence: ${fecha(f.vencimiento)}</span>
+        ${f.vendedor ? `<br><span class="muted">Vendedor: ${esc(f.vendedor)}</span>` : ''}
+        ${origen ? `<br><span class="muted">Origen: ${esc(origen)}</span>` : ''}
+      </div>
+    </div>
+    <div class="tasa-note">💱 Tasa aplicada: <b>1 $ = Bs ${tasa.toFixed(2)}</b></div>
+    <hr style="border:none;border-top:1px solid #e5e5ea;margin:14px 0">
+    <div><b>Cliente</b><br>${esc(c.nombre)}<br>
+      <span class="muted">${esc(c.nif || '')} ${c.direccion ? '· ' + esc(c.direccion) : ''}</span></div>
+    <div class="tbl-wrap" style="margin-top:14px">
+      <table class="tbl">
+        <thead><tr><th>Concepto</th><th class="num">Cant.</th><th class="num">Precio USD</th><th class="num">Total USD</th><th class="num">Total Bs</th></tr></thead>
+        <tbody>${f.lineas.map(l => {
+          const cc = calcLinea(l);
+          return `<tr>
+            <td>${esc(l.nombre)}</td>
+            <td class="num">${l.cantidad}</td>
+            <td class="num">${money(l.precio, 'USD')}</td>
+            <td class="num">${money(cc.total, 'USD')}</td>
+            <td class="num muted">${money(aBs(cc.total, tasa), 'VES')}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>
+    ${htmlTotales(t)}
+    ${f.notas ? `<p class="muted" style="margin-top:14px"><b>Notas:</b> ${esc(f.notas)}</p>` : ''}
+  `, `<button class="btn ghost" data-act="cerrarModal">Cerrar</button>
+      <button class="btn primary" data-act="imprimirFactura" data-id="${f.id}">🖨 Imprimir / PDF</button>`);
+}
+function cobrarFactura(id) {
+  if (sesion.rol !== 'admin') return;
+  const f = db.facturas.find(x => x.id === id); if (!f) return;
+  f.estado = 'Pagada';
+  guardar(); render(); toast('Factura cobrada');
+}
+function borrarFactura(id) {
+  if (sesion.rol !== 'admin') return;
+  if (!confirm('¿Eliminar esta factura?')) return;
+  const f = db.facturas.find(x => x.id === id);
+  if (f) {
+    if (f.pedidoId) { const p = db.pedidos.find(x => x.id === f.pedidoId); if (p) { p.estado = 'Pendiente'; delete p.fechaFacturado; delete p.facturaId; } }
+    if (f.notaId) { const n = db.notasEntrega.find(x => x.id === f.notaId); if (n) { n.estado = 'Pendiente'; delete n.fechaFacturado; delete n.facturaId; } }
+  }
+  db.facturas = db.facturas.filter(x => x.id !== id);
+  guardar(); render(); toast('Factura eliminada');
+}
+
+/* =========================================================
+   13. IMPRESIÓN
+   ========================================================= */
+function htmlDocumento(opts) {
+  const e = db.config.empresa;
+  const tasa = opts.tasa || getTasaVES();
+  const t = calcTotales(opts.lineas, tasa);
+  const titulo = opts.tipo === 'factura' ? 'FACTURA' : opts.tipo === 'nota' ? 'NOTA DE ENTREGA' : 'PEDIDO';
+
+  const desg = Object.entries(t.desglose).sort((a, b) => a[0] - b[0])
+    .map(([iva, imp]) => `<tr>
+      <td style="text-align:right">IVA ${iva}%</td>
+      <td class="r">${money(imp, 'USD')}</td>
+      <td class="r">${money(t.desgloseBs[iva], 'VES')}</td>
+    </tr>`).join('');
+
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(opts.numero)}</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;color:#111;margin:0;padding:34px;font-size:13px}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #007AFF;padding-bottom:16px}
+    .head h1{margin:0;font-size:22px;color:#007AFF}
+    .emp{text-align:right;font-size:12px;color:#444;line-height:1.5}
+    .meta{display:flex;justify-content:space-between;margin-top:20px;gap:20px}
+    .box{flex:1}
+    .box h3{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888}
+    .tasa{background:#fff7e6;border:1px solid #ffe0b2;padding:8px 12px;border-radius:8px;font-size:12px;margin-top:14px;color:#b45309;font-weight:600}
+    table{width:100%;border-collapse:collapse;margin-top:22px;font-size:12.5px}
+    th{background:#f5f5f7;text-align:left;padding:9px 8px;border-bottom:2px solid #d1d1d6;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+    td{padding:9px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top}
+    .r{text-align:right;font-variant-numeric:tabular-nums}
+    .bs{color:#666}
+    .tot{margin-top:14px;margin-left:auto;width:460px}
+    .tot td{border:none;padding:5px 8px}
+    .tot tr td:first-child{text-align:left;font-weight:600}
+    .tot .big{font-size:16px;font-weight:800;border-top:2px solid #111;padding-top:10px}
+    .tot .big td{font-size:17px}
+    .tot .big td:last-child{font-size:15px;color:#444}
+    .foot{margin-top:40px;font-size:11px;color:#888;text-align:center;border-top:1px solid #e5e7eb;padding-top:12px}
+    @media print{body{padding:0}}
+  </style></head><body>
+    <div class="head">
+      <div><h1>${titulo}</h1><div style="font-size:15px;font-weight:700;margin-top:4px">${esc(opts.numero)}</div></div>
+      <div class="emp">
+        <b style="font-size:14px;color:#111">${esc(e.nombre || 'Mi empresa')}</b><br>
+        ${e.nif ? 'NIF: ' + esc(e.nif) + '<br>' : ''}
+        ${e.direccion ? esc(e.direccion) + '<br>' : ''}
+        ${e.cp || e.ciudad ? esc((e.cp || '') + ' ' + (e.ciudad || '')) + '<br>' : ''}
+        ${e.telefono ? 'Tel: ' + esc(e.telefono) + '<br>' : ''}
+        ${e.email ? esc(e.email) : ''}
+      </div>
+    </div>
+    <div class="meta">
+      <div class="box">
+        <h3>Cliente</h3>
+        <b>${esc(opts.cliente.nombre)}</b><br>
+        ${opts.cliente.nif ? 'NIF: ' + esc(opts.cliente.nif) + '<br>' : ''}
+        ${opts.cliente.direccion ? esc(opts.cliente.direccion) + '<br>' : ''}
+        ${opts.cliente.cp || opts.cliente.ciudad ? esc((opts.cliente.cp || '') + ' ' + (opts.cliente.ciudad || '')) + '<br>' : ''}
+        ${opts.cliente.telefono ? 'Tel: ' + esc(opts.cliente.telefono) : ''}
+      </div>
+      <div class="box" style="text-align:right">
+        <h3>Detalles</h3>
+        <b>Fecha:</b> ${fecha(opts.fecha)}<br>
+        ${opts.vencimiento ? '<b>Vencimiento:</b> ' + fecha(opts.vencimiento) + '<br>' : ''}
+        ${opts.estado ? '<b>Estado:</b> ' + esc(opts.estado) + '<br>' : ''}
+        ${opts.vendedor ? '<b>Vendedor:</b> ' + esc(opts.vendedor) : ''}
+        ${opts.origen ? '<br><b>Origen:</b> ' + esc(opts.origen) : ''}
+      </div>
+    </div>
+
+    <div class="tasa">💱 Tasa aplicada: 1 USD = Bs ${tasa.toFixed(2)}</div>
+
+    <table>
+      <thead><tr>
+        <th>Concepto</th>
+        <th class="r" style="width:55px">Cant.</th>
+        <th class="r" style="width:85px">Precio USD</th>
+        <th class="r" style="width:85px">Total USD</th>
+        <th class="r" style="width:100px">Total Bs</th>
+      </tr></thead>
+      <tbody>${opts.lineas.map(l => {
+        const c = calcLinea(l);
+        return `<tr>
+          <td>${esc(l.nombre)}</td>
+          <td class="r">${l.cantidad}</td>
+          <td class="r">${money(l.precio, 'USD')}</td>
+          <td class="r">${money(c.total, 'USD')}</td>
+          <td class="r bs">${money(aBs(c.total, tasa), 'VES')}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+
+    <table class="tot">
+      <tr><td>Base imponible</td><td class="r">${money(t.base, 'USD')}</td><td class="r bs">${money(t.baseBs, 'VES')}</td></tr>
+      ${desg}
+      <tr class="big"><td>TOTAL</td><td class="r">${money(t.total, 'USD')}</td><td class="r">${money(t.totalBs, 'VES')}</td></tr>
+    </table>
+
+    ${opts.notas ? `<p style="margin-top:24px;font-size:12px"><b>Notas:</b> ${esc(opts.notas)}</p>` : ''}
+    <div class="foot">${esc(e.nombre || '')} ${e.nif ? '· NIF ' + esc(e.nif) : ''} · Documento generado el ${fecha(hoy())}</div>
+    <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>
+  </body></html>`;
+}
+
+function imprimirFactura(id) {
+  if (sesion.rol !== 'admin') return;
+  const f = db.facturas.find(x => x.id === id); if (!f) return;
+  const origen = f.pedidoId ? `Pedido ${db.pedidos.find(p => p.id === f.pedidoId)?.numero || '?'}` :
+    f.notaId ? `Nota de entrega ${db.notasEntrega.find(n => n.id === f.notaId)?.numero || '?'}` : '';
+  const html = htmlDocumento({
+    tipo: 'factura', numero: f.numero, fecha: f.fecha, vencimiento: f.vencimiento,
+    cliente: f.cliente || getCliente(f.clienteId), lineas: f.lineas, notas: f.notas,
+    estado: f.estado, vendedor: f.vendedor || '', origen,
+    tasa: getTasaVESDoc(f)
+  });
+  abrirVentana(html);
+}
+function imprimirDoc() {
+  if (!tmpPedido) return;
+  tmpPedido.clienteId = $('#pedCliente')?.value || tmpPedido.clienteId;
+  if (sesion.rol === 'vendedor') tmpPedido.vendedor = nombreVendedorSesion();
+  else tmpPedido.vendedor = $('#pedVendedor')?.value || tmpPedido.vendedor;
+  tmpPedido.fecha = $('#pedFecha')?.value || tmpPedido.fecha;
+  tmpPedido.estado = $('#pedEstado')?.value || tmpPedido.estado;
+  tmpPedido.notas = $('#pedNotas')?.value ?? tmpPedido.notas;
+  const html = htmlDocumento({
+    tipo: tmpTipo, numero: tmpPedido.numero, fecha: tmpPedido.fecha,
+    cliente: getCliente(tmpPedido.clienteId), lineas: tmpPedido.lineas,
+    notas: tmpPedido.notas, estado: tmpPedido.estado, vendedor: tmpPedido.vendedor || '',
+    tasa: getTasaVESDoc(tmpPedido)
+  });
+  abrirVentana(html);
+}
+function abrirVentana(html) {
+  const w = window.open('', '_blank');
+  if (!w) { alert('Permite ventanas emergentes para imprimir.'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* =========================================================
+   14. AJUSTES / COPIA
+   ========================================================= */
+function guardarTasas() {
+  if (sesion.rol !== 'admin') return;
+  const VES = parseFloat($('#cf_tasa_ves').value) || 0;
+  if (VES <= 0) { alert('La tasa debe ser mayor que 0.'); return; }
+  db.config.tasaVES = VES;
+  if (!Array.isArray(db.config.historialTasas)) db.config.historialTasas = [];
+  const hoyISO = hoy();
+  const idx = db.config.historialTasas.findIndex(h => h.fecha === hoyISO);
+  if (idx >= 0) db.config.historialTasas[idx] = { id: db.config.historialTasas[idx].id, fecha: hoyISO, VES };
+  else db.config.historialTasas.push({ id: uid(), fecha: hoyISO, VES });
+  guardar(); render(); pintarTasaHeader();
+  toast('Tasa del día guardada: 1$ = Bs ' + VES.toFixed(2));
+}
+function borrarTasa(id) {
+  if (sesion.rol !== 'admin') return;
+  if (!confirm('¿Eliminar esta tasa del historial?')) return;
+  db.config.historialTasas = (db.config.historialTasas || []).filter(h => h.id !== id);
+  guardar(); render(); toast('Tasa eliminada');
+}
+function guardarConfig() {
+  if (sesion.rol !== 'admin') return;
+  db.config.empresa = {
+    nombre: $('#cf_nombre').value.trim(), nif: $('#cf_nif').value.trim(),
+    direccion: $('#cf_direccion').value.trim(), cp: $('#cf_cp').value.trim(),
+    ciudad: $('#cf_ciudad').value.trim(), telefono: $('#cf_telefono').value.trim(),
+    email: $('#cf_email').value.trim()
+  };
+  db.config.seriePedido = ($('#cf_serie_ped').value.trim() || 'P');
+  db.config.siguientePedido = Math.max(1, parseInt($('#cf_siguiente_ped').value) || 1);
+  db.config.serieNotaEntrega = ($('#cf_serie_nota').value.trim() || 'ND');
+  db.config.siguienteNota = Math.max(1, parseInt($('#cf_siguiente_nota').value) || 1);
+  db.config.serieFactura = ($('#cf_serie').value.trim() || 'F');
+  db.config.siguienteFactura = Math.max(1, parseInt($('#cf_siguiente').value) || 1);
+  db.config.ivaDefecto = parseFloat($('#cf_iva').value) || 0;
+  db.config.diasVencimiento = Math.max(0, parseInt($('#cf_dias').value) || 0);
+  guardar(); render(); toast('Ajustes guardados');
+}
+function exportar() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'copia-pedidos-facturas-' + hoy() + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('Copia descargada');
+}
+function importar(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const d = JSON.parse(fr.result);
+      if (!d.productos && !d.pedidos && !d.facturas && !d.notasEntrega) throw new Error('formato');
+      if (!confirm('Esto reemplazará TODOS los datos actuales. ¿Continuar?')) return;
+      db = d;
+      db.config = Object.assign({
+        empresa: {}, ivaDefecto: 21,
+        serieFactura: 'F', siguienteFactura: 1,
+        seriePedido: 'P', siguientePedido: 1,
+        serieNotaEntrega: 'ND', siguienteNota: 1,
+        diasVencimiento: 30, tasaVES: 36.50, historialTasas: [], stockDescontado: false
+      }, d.config || {});
+      db.config.empresa = Object.assign({ nombre: '', nif: '', direccion: '', cp: '', ciudad: '', telefono: '', email: '' }, d.config?.empresa || {});
+      if (!Array.isArray(db.notasEntrega)) db.notasEntrega = [];
+      if (!Array.isArray(db.config.historialTasas)) db.config.historialTasas = [];
+      const oldT = db.config.tasas || {};
+      if (typeof db.config.tasaVES !== 'number' || !db.config.tasaVES) {
+        if (oldT.USD && oldT.VES) db.config.tasaVES = r2(oldT.VES / oldT.USD);
+        else if (oldT.VES) db.config.tasaVES = oldT.VES;
+        else db.config.tasaVES = 36.50;
+      }
+      delete db.config.tasas; delete db.config.monedaDefecto;
+      ['pedidos', 'notasEntrega', 'facturas'].forEach(col => (db[col] || []).forEach(migrarDoc));
+      if (!db.config.stockDescontado) {
+        ['pedidos', 'notasEntrega'].forEach(col => {
+          (db[col] || []).forEach(doc => {
+            if (doc.estado !== 'Cancelado') ajustarStock(doc.lineas, -1);
+          });
+        });
+        db.config.stockDescontado = true;
+      }
+      if (!Array.isArray(db.usuarios) || !db.usuarios.length) {
+        db.usuarios = [{ id: uid(), usuario: 'admin', password: 'admin123', rol: 'admin', nombre: 'Administrador', vendedor: '' }];
+      }
+      guardar(); cerrarSesion();
+      toast('Copia importada. Vuelve a iniciar sesión.');
+    } catch (e) { alert('El archivo no es válido.'); }
+  };
+  fr.readAsText(file);
+}
+function borrarTodo() {
+  if (sesion.rol !== 'admin') return;
+  if (!confirm('¿Seguro? Se borrarán TODOS los datos.')) return;
+  if (!confirm('Última confirmación: NO se puede deshacer.')) return;
+  localStorage.removeItem(LS); sessionStorage.removeItem('pedifact_sesion');
+  location.reload();
+}
+
+/* =========================================================
+   15. EVENTOS
+   ========================================================= */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  const id = el.dataset.id;
+
+  if (act === 'login') { intentarLogin(); return; }
+  if (act === 'logout') { cerrarSesion(); return; }
+  if (act === 'cerrarModal') { cerrarModal(); return; }
+  if (!sesion) return;
+
+  switch (act) {
+    case 'tab': irA(id); break;
+    case 'nuevoProducto': formProducto(); break;
+    case 'editarProducto': formProducto(id); break;
+    case 'guardarProducto': guardarProducto(id || null); break;
+    case 'borrarProducto': borrarProducto(id); break;
+    case 'importarCatalogo': modalImportarCatalogo(); break;
+    case 'doImportarCatalogo': doImportarCatalogo(); break;
+    case 'nuevoCliente': formCliente(); break;
+    case 'editarCliente': formCliente(id); break;
+    case 'guardarCliente': guardarCliente(id || null); break;
+    case 'borrarCliente': borrarCliente(id); break;
+    case 'nuevoUsuario': formUsuario(); break;
+    case 'editarUsuario': formUsuario(id); break;
+    case 'guardarUsuario': guardarUsuario(id || null); break;
+    case 'borrarUsuario': borrarUsuario(id); break;
+    case 'nuevoPedido': abrirPedido(); break;
+    case 'abrirPedido': abrirPedido(id); break;
+    case 'verPedido': verPedido(id); break;
+    case 'borrarPedido': borrarPedido(id); break;
+    case 'nuevaNota': abrirNota(); break;
+    case 'abrirNota': abrirNota(id); break;
+    case 'verNota': verNota(id); break;
+    case 'borrarNota': borrarNota(id); break;
+    case 'facturarNota': facturarNota(id); break;
+    case 'guardarDoc': guardarDoc(); break;
+    case 'imprimirDoc': imprimirDoc(); break;
+    case 'addLinea': addLinea(); break;
+    case 'lineaLibre': lineaLibre(); break;
+    case 'delLinea': delLinea(id); break;
+    case 'actualizarTasaDoc':
+      e.preventDefault();
+      if (tmpPedido) { tmpPedido.tasaVES = getTasaVES(); pintarEditor(); toast('Tasa actualizada a la de hoy'); }
+      break;
+    case 'facturar': facturar(id); break;
+    case 'verFactura': verFactura(id); break;
+    case 'imprimirFactura': imprimirFactura(id); break;
+    case 'cobrarFactura': cobrarFactura(id); break;
+    case 'borrarFactura': borrarFactura(id); break;
+    case 'guardarTasas': guardarTasas(); break;
+    case 'borrarTasa': borrarTasa(id); break;
+    case 'guardarConfig': guardarConfig(); break;
+    case 'exportar': exportar(); break;
+    case 'importar': $('#fileImport').click(); break;
+    case 'borrarTodo': borrarTodo(); break;
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (e.target.id === 'loginUsuario') { $('#loginPass')?.focus(); return; }
+    if (e.target.id === 'loginPass') { intentarLogin(); return; }
+  }
+  if (e.key === 'Escape' && !$('#modal').hidden) cerrarModal();
+});
+
+document.addEventListener('change', e => {
+  if (!tmpPedido) return;
+  if (e.target.id === 'pedCliente') tmpPedido.clienteId = e.target.value;
+  if (e.target.id === 'pedVendedor') tmpPedido.vendedor = e.target.value;
+  if (e.target.id === 'pedFecha') tmpPedido.fecha = e.target.value;
+  if (e.target.id === 'pedEstado') tmpPedido.estado = e.target.value;
+});
+
+document.addEventListener('input', e => {
+  const inp = e.target.closest('[data-line]');
+  if (inp && tmpPedido) {
+    const i = +inp.dataset.line, f = inp.dataset.field;
+    let v = inp.value;
+    if (['cantidad', 'precio', 'descuento', 'iva'].includes(f)) v = parseFloat(v.replace(',', '.')) || 0;
+    tmpPedido.lineas[i][f] = v;
+    actualizarTotalesEditor();
+    return;
+  }
+
+  const mapa = {
+    buscarPedidos: 'pedidos',
+    buscarNotasEntrega: 'notasEntrega',
+    buscarCatalogo: 'catalogo',
+    buscarClientes: 'clientes',
+    buscarFacturas: 'facturas'
+  };
+  const key = mapa[e.target.id];
+  if (!key) return;
+
+  const pos = e.target.selectionStart;
+  filtros[key] = e.target.value;
+  render();
+  const nuevo = document.getElementById(e.target.id);
+  if (nuevo) {
+    nuevo.focus();
+    try { nuevo.setSelectionRange(pos, pos); } catch (_) {}
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.id === 'fileImport' && e.target.files[0]) { importar(e.target.files[0]); e.target.value = ''; }
+});
+
+/* =========================================================
+   16. ARRANQUE
+   ========================================================= */
+cargar();
+cargarSesion();
+
+if (sesion) {
+  const u = db.usuarios.find(x => x.id === sesion.userId);
+  if (u) {
+    sesion = { userId: u.id, usuario: u.usuario, rol: u.rol, nombre: u.nombre, vendedor: u.rol === 'vendedor' ? (u.vendedor || u.nombre) : '' };
+    guardarSesion(); mostrarApp();
+  } else { sesion = null; guardarSesion(); mostrarLogin(); }
+} else mostrarLogin();
+
+/* Datos de ejemplo */
+if (!db.productos.length && !db.clientes.length && !db.pedidos.length && !db.notasEntrega.length) {
+  db.config.empresa.nombre = 'Mi Empresa S.L.';
+  db.productos = [
+    { id: uid(), nombre: 'Producto de ejemplo A', sku: 'EJ-A', categoria: 'General', precio: 10, iva: 21, stock: 50, descripcion: '' },
+    { id: uid(), nombre: 'Producto de ejemplo B', sku: 'EJ-B', categoria: 'General', precio: 25.5, iva: 21, stock: 20, descripcion: '' }
+  ];
+  db.clientes = [
+    { id: uid(), nombre: 'Cliente de ejemplo', nif: '12345678Z', direccion: 'Calle Mayor 1', cp: '28001', ciudad: 'Madrid', telefono: '600000000', email: 'ejemplo@correo.com' }
+  ];
+  db.config.tasaVES = 36.50;
+  db.config.historialTasas = [{ id: uid(), fecha: hoy(), VES: 36.50 }];
+  guardar();
+  render();
+}
+</script>
+</body>
+</html>
